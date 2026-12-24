@@ -85,6 +85,20 @@
     "step": {
       "init": {
         "title": "ThinkKira device",
+        "menu_options": {
+          "koppeln": "Pair the ThinkKira program or app",
+          "werte": "Settings"
+        }
+      },
+      "koppeln": {
+        "title": "Pair ThinkKira",
+        "description": "**Code: {code}**\n\n1. Open the ThinkKira program or app on the same Wi-Fi → **Start** → **Search again**.\n2. Tap **Home Assistant**.\n3. Enter the code → **Pair**.\n\nThe code is valid for 10 minutes and for one program.",
+        "data": {
+          "entfernen": "Remove paired programs"
+        }
+      },
+      "werte": {
+        "title": "ThinkKira device",
         "data": {
           "details_minuten": "Fetch details every",
           "nachrichten_mitlesen": "Receive messages"
@@ -372,6 +386,24 @@
     },
     "wetter_token": {
       "message": "Wrong API token"
+    },
+    "nur_heimnetz": {
+      "message": "Home network only"
+    },
+    "nicht_gekoppelt": {
+      "message": "Not paired"
+    },
+    "auftrag_weg": {
+      "message": "Does not exist"
+    },
+    "code_abgelaufen": {
+      "message": "The code has expired. Show a new one in Home Assistant on the ThinkKira device."
+    },
+    "code_falsch": {
+      "message": "The code is wrong."
+    },
+    "code_zu_oft": {
+      "message": "Wrong too often. Show a new code in Home Assistant on the ThinkKira device."
     },
     "wetter_ort": {
       "message": "Place not found"

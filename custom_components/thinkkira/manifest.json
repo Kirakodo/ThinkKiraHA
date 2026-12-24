@@ -1,7 +1,7 @@
 {
   "domain": "thinkkira",
   "name": "ThinkKira",
-  "after_dependencies": ["usb", "zeroconf"],
+  "after_dependencies": ["jarvis", "usb", "zeroconf"],
   "codeowners": ["@Kirakodo"],
   "config_flow": true,
   "dependencies": ["frontend", "http", "network", "panel_custom"],
@@ -13,7 +13,7 @@
     {"vid": "239A", "pid": "8029"},
     {"vid": "239A", "pid": "802A"}
   ],
-  "version": "0.2.0",
+  "version": "0.3.0",
   "zeroconf": [
     {"type": "_meshtastic._tcp.local.", "properties": {"tk_model": "*"}}
   ]

@@ -4,10 +4,13 @@ from __future__ import annotations
 
 from unittest.mock import patch
 
+from homeassistant.config_entries import ConfigEntryState
 import pytest
 import pytest_socket
 
 from custom_components.thinkkira import config_flow
+from custom_components.thinkkira.bruecke import bruecke
+from custom_components.thinkkira.const import DOMAIN
 
 from .attrappe import UsbGat, WlanGeraet
 
@@ -30,8 +33,20 @@ def umgebung(hass):
         patch("custom_components.thinkkira.coordinator.FirmwareCoordinator._async_update_data", return_value="0.9.19"),
         patch("custom_components.thinkkira.config_flow.wlan_suchen", return_value={}),
         patch("custom_components.thinkkira.coordinator.wlan_suchen", return_value={}),
+        patch("custom_components.thinkkira.bruecke.usb_suchen", return_value=[]),
+        patch("custom_components.thinkkira.bruecke.Bruecke._mdns"),
+        patch("custom_components.thinkkira.bruecke.PORT", 18287),
     ):
         yield
+
+
+@pytest.fixture(autouse=True)
+async def bruecke_aus(hass, umgebung):
+    yield
+    for e in hass.config_entries.async_entries(DOMAIN):
+        if e.state is ConfigEntryState.LOADED:
+            await hass.config_entries.async_unload(e.entry_id)
+    await bruecke(hass).beenden()
 
 
 @pytest.fixture
@@ -60,6 +75,7 @@ def gat(umgebung):
         patch("custom_components.thinkkira.coordinator.usb_suchen", side_effect=lambda _h: g.ports()),
         patch("custom_components.thinkkira.config_flow.usb_suchen", side_effect=lambda _h: g.ports()),
         patch("custom_components.thinkkira.update.usb_suchen", side_effect=lambda _h: g.ports()),
+        patch("custom_components.thinkkira.bruecke.usb_suchen", side_effect=lambda _h: g.ports()),
     ):
         yield g
     g.schluss()

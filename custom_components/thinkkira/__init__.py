@@ -6,7 +6,7 @@ from datetime import datetime
 import re
 
 from homeassistant.config_entries import SOURCE_INTEGRATION_DISCOVERY, ConfigEntryState
-from homeassistant.const import CONF_HOST, EVENT_HOMEASSISTANT_STARTED
+from homeassistant.const import CONF_HOST, CONF_PORT, EVENT_HOMEASSISTANT_STARTED
 from homeassistant.core import CoreState, Event, HomeAssistant, ServiceCall, callback
 from homeassistant.helpers import config_validation as cv, device_registry as dr, discovery_flow
 from homeassistant.helpers.event import async_call_later
@@ -14,6 +14,7 @@ from homeassistant.helpers.typing import ConfigType
 import voluptuous as vol
 
 from . import app, proto
+from .bruecke import bruecke
 from .const import DOMAIN, PLATFORMS
 from .coordinator import ThinkKiraCoordinator, ThinkKiraEntry
 from .geraet import fehler
@@ -56,6 +57,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ThinkKiraEntry) -> bool:
+    await bruecke(hass).starten()
+    if entry.data.get(CONF_PORT):
+        await bruecke(hass).loses_schliessen(entry.data[CONF_PORT])
     c = ThinkKiraCoordinator(hass, entry)
     try:
         await c.async_config_entry_first_refresh()

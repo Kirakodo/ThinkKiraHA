@@ -20,6 +20,7 @@ from .const import API_PORT
 from .proto import rahmen, rahmen_lesen, trennen
 
 _LOGGER = logging.getLogger(__name__)
+BRUECKE = "thinkkira_bruecke"  # hass.data: die ThinkKira-Brücke, solange ThinkKira zuständig ist (bruecke.py)
 _WECKEN = b"\xc3" * 32
 
 
@@ -197,7 +198,7 @@ class UsbLeitung(Leitung):
 
 
 class JarvisLeitung(Leitung):
-    """USB über die Jarvis-Integration: Sie hält den Anschluss für ihre eigene Brücke offen, wir hören dort mit."""
+    """USB über die Jarvis-Integration (bis 1.5.0): Sie hält den Anschluss für ihre eigene Brücke offen, wir hören dort mit."""
 
     NAME = "ha-thinkkira"
 
@@ -241,9 +242,17 @@ class JarvisLeitung(Leitung):
             self._ln.kunden.pop(self.NAME, None)
 
 
+def jarvis_alle(hass: HomeAssistant) -> list[Any]:
+    """Brücken der geladenen Jarvis-Integration. Leer: kein Jarvis, oder dort ist die Brücke abgeschaltet."""
+    d = hass.data.get("jarvis")
+    return [b for b in d.values() if b is not None] if isinstance(d, dict) else []
+
+
 def jarvis_bruecke(hass: HomeAssistant) -> Any | None:
-    """Geladene Jarvis-Integration, wenn sie USB-Anschlüsse teilen kann (ab 1.5.0)."""
-    for b in (hass.data.get("jarvis") or {}).values() if isinstance(hass.data.get("jarvis"), dict) else ():
+    """Jarvis, wenn es den USB-Anschluss gerade hält und teilen kann (ab 1.5.0). None: ThinkKira öffnet ihn selbst."""
+    if getattr(hass.data.get(BRUECKE), "aktiv", False):
+        return None
+    for b in jarvis_alle(hass):
         if all(hasattr(b, n) for n in ("_link", "usb_sperren", "usb_key", "belegt")) and getattr(b, "thinkkira", None):
             return b
     return None

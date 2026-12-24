@@ -15,7 +15,6 @@ import json
 import logging
 from pathlib import Path
 import re
-import secrets
 import socket
 import time
 from typing import Any
@@ -30,12 +29,12 @@ from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from homeassistant.helpers.translation import async_get_translations
 from homeassistant.loader import async_get_integration
 
+from .bruecke import bruecke
 from .const import CONF_MODELL, CONF_WEG, DOMAIN, REPO
 from .coordinator import ThinkKiraCoordinator
-from .geraet import fehler
+from .geraet import fehler, meldung, text
 from .leitung import Leitung, LeitungFehler, Mithoerer
 from .proto import Nachricht
 
@@ -91,7 +90,6 @@ class AppView(HomeAssistantView):
     def __init__(self, hass: HomeAssistant) -> None:
         self.hass = hass
         self.fenster: dict[str, tuple[ThinkKiraCoordinator, Leitung, Mithoerer]] = {}
-        self.auftraege: dict[str, dict[str, Any]] = {}
         self.dateien: dict[str, tuple[float, bytes]] = {}
         self._putzt: asyncio.Task[None] | None = None
 
@@ -126,8 +124,8 @@ class AppView(HomeAssistantView):
                     return self.json(await self._lesen([str(s)[:40] for s in (d.get("sitzungen") or [])][:40]))
                 case ("live", True, 1):
                     return self.json({"status": await self._live(str(d.get("url") or ""), d.get("daten"))})
-                case ("job", False, 2) if t[1] in self.auftraege:
-                    return self.json(self.auftraege[t[1]])
+                case ("job", False, 2) if j := bruecke(self.hass).jobs.get(t[1]):
+                    return self.json(j)
                 case ("g", True, 3):
                     return self.json(await self._geraet(t[1], t[2], d))
             return self.json({"fehler": "404"}, 404)
@@ -136,21 +134,10 @@ class AppView(HomeAssistantView):
         except LeitungFehler as err:
             return self.json({"fehler": await self._text(err.schluessel)}, 503)
         except HomeAssistantError as err:
-            return self.json({"fehler": await self._meldung(err)}, 503)
+            return self.json({"fehler": await meldung(self.hass, err)}, 503)
 
-    # ----- Texte in der Sprache von Home Assistant
     async def _text(self, schluessel: str, werte: dict[str, str] | None = None, art: str = "exceptions") -> str:
-        alle = await async_get_translations(self.hass, self.hass.config.language, art, [DOMAIN])
-        name = f"component.{DOMAIN}.{art}.{schluessel}" + (".message" if art == "exceptions" else "")
-        text = alle.get(name, schluessel)
-        for k, v in (werte or {}).items():
-            text = text.replace("{" + k + "}", str(v))
-        return text
-
-    async def _meldung(self, err: Exception) -> str:
-        if isinstance(err, HomeAssistantError) and err.translation_key:
-            return await self._text(err.translation_key, err.translation_placeholders)
-        return str(err) or type(err).__name__
+        return await text(self.hass, schluessel, werte, art)
 
     # ----- Geräte
     def _alle(self) -> dict[str, ThinkKiraCoordinator]:
@@ -204,7 +191,7 @@ class AppView(HomeAssistantView):
         if not c:
             raise AppFehler(await self._text("nicht_erreichbar"), 404)
         if was == "update":
-            return {"job": self._update(c)}
+            return {"job": bruecke(self.hass).update(chip)}
         name = "fenster-" + re.sub(r"[^A-Za-z0-9]", "", str(d.get("sitzung") or ""))[:40]
         if name == "fenster-" or was not in ("auf", "senden", "zu"):
             raise AppFehler("404", 404)
@@ -265,30 +252,6 @@ class AppView(HomeAssistantView):
             await asyncio.sleep(0.04)
 
     # ----- Firmware
-    def _update(self, c: ThinkKiraCoordinator) -> str:
-        from .update import aufspielen  # noqa: PLC0415
-
-        for nr, j in self.auftraege.items():
-            if j["chip"] == c.chip and not j["fertig"]:
-                return nr  # zwei Fenster sehen denselben Auftrag
-        for nr in [n for n, j in self.auftraege.items() if j["fertig"]][:-10]:
-            del self.auftraege[nr]
-        nr = secrets.token_hex(6)
-        j = self.auftraege[nr] = {"chip": c.chip, "fertig": False, "ok": False, "prozent": 0, "meldung": "", "schritt": ""}
-
-        async def lauf() -> None:
-            try:
-                await aufspielen(self.hass, c, lambda p: j.update(prozent=p or 0))
-                j["ok"] = True
-            except Exception as err:  # noqa: BLE001 - die Meldung steht im Fenster
-                _LOGGER.debug("Update: %r", err)
-                j["meldung"] = await self._meldung(err)
-            finally:
-                j["fertig"] = True
-
-        c.config_entry.async_create_background_task(self.hass, lauf(), "thinkkira update")
-        return nr
-
     async def _firmware(self, modell: str, q: Any) -> web.Response:
         """Wie firmware.php der ThinkKira-Repos: ?asset= ?tag=&asset= ?releases ?maps ?map= ?mt="""
         asset, wo = q.get("asset", ""), "latest/download"

@@ -24,9 +24,10 @@ from homeassistant.helpers.service_info.usb import UsbServiceInfo
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 import voluptuous as vol
 
+from .bruecke import bruecke
 from .const import CONF_DETAILS, CONF_MITLESEN, CONF_MODELL, CONF_SERIENNR, CONF_WEG, DETAILS_VORGABE, DOMAIN, GAT, KURZ, USB, WLAN
 from .geraet import ThinkKiraGeraet, bericht_holen
-from .leitung import LeitungFehler, jarvis_bruecke
+from .leitung import LeitungFehler, jarvis_alle, jarvis_bruecke
 from .suche import usb_suchen, wlan_suchen
 
 
@@ -41,7 +42,7 @@ def adresse_ok(host: str) -> bool:
 
 def jarvis_zu_alt(hass: HomeAssistant) -> bool:
     """Eine Jarvis-Integration vor 1.5.0 kann den USB-Anschluss nicht teilen. Dann lassen wir ihn in Ruhe."""
-    return bool(hass.data.get("jarvis")) and jarvis_bruecke(hass) is None
+    return bool(jarvis_alle(hass)) and not bruecke(hass).aktiv and jarvis_bruecke(hass) is None
 
 
 class ThinkKiraConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -180,13 +181,15 @@ class ThinkKiraConfigFlow(ConfigFlow, domain=DOMAIN):
         return {}
 
     async def _usb_geraet(self, port: str, seriennr: str) -> dict[str, str]:
-        g = ThinkKiraGeraet(self.hass, GAT, USB, port=port)
+        b = bruecke(self.hass)
+        g = b.loses_geraet(port)
         try:
             d = await g.kennung()
         except LeitungFehler as err:
             return {"base": err.schluessel}
         finally:
-            await g.schliessen()
+            if not b.aktiv:  # sonst hält die Brücke den Anschluss, bis das Gerät hinzugefügt ist
+                await b.loses_schliessen(port)
         if not d.get("chip") or not d.get("version"):
             return {"base": "nicht_unterstuetzt"}  # ein anderes Gerät mit demselben USB-Chip
         await self.async_set_unique_id(d["chip"], raise_on_progress=self.source != "user")
@@ -227,6 +230,22 @@ class ThinkKiraConfigFlow(ConfigFlow, domain=DOMAIN):
 
 class ThinkKiraOptionen(OptionsFlow):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if self.config_entry.data[CONF_WEG] == USB and bruecke(self.hass).aktiv:
+            return self.async_show_menu(step_id="init", menu_options=["koppeln", "werte"])
+        return await self.async_step_werte()
+
+    async def async_step_koppeln(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Code für das ThinkKira-Programm oder die App zeigen, gekoppelte Programme entfernen."""
+        b = bruecke(self.hass)
+        if user_input is not None:
+            if user_input.get("entfernen"):
+                await b.loesen(user_input["entfernen"])
+            return self.async_create_entry(data=dict(self.config_entry.options))
+        kunden = [SelectOptionDict(value=k["id"], label=k["name"]) for k in b.kunden()]
+        schema = {vol.Optional("entfernen", default=[]): SelectSelector(SelectSelectorConfig(options=kunden, multiple=True))} if kunden else {}
+        return self.async_show_form(step_id="koppeln", data_schema=vol.Schema(schema), description_placeholders={"code": b.code() or b.neuer_code()})
+
+    async def async_step_werte(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
             return self.async_create_entry(data={**user_input, CONF_DETAILS: int(user_input[CONF_DETAILS])})
         o = self.config_entry.options
@@ -237,4 +256,4 @@ class ThinkKiraOptionen(OptionsFlow):
         }
         if self.config_entry.data[CONF_WEG] == USB:
             felder[vol.Required(CONF_MITLESEN, default=o.get(CONF_MITLESEN, True))] = BooleanSelector()
-        return self.async_show_form(step_id="init", data_schema=vol.Schema(felder))
+        return self.async_show_form(step_id="werte", data_schema=vol.Schema(felder))

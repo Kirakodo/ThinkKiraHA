@@ -77,6 +77,21 @@ TEXTE = {
         "step": {
             "init": {
                 "title": ("ThinkKira-Gerät", "ThinkKira device"),
+                "menu_options": {
+                    "koppeln": ("ThinkKira-Programm oder App koppeln", "Pair the ThinkKira program or app"),
+                    "werte": ("Einstellungen", "Settings"),
+                },
+            },
+            "koppeln": {
+                "title": ("ThinkKira koppeln", "Pair ThinkKira"),
+                "description": (
+                    "**Code: {code}**\n\n1. ThinkKira-Programm oder App im selben WLAN öffnen → **Start** → **Nochmal suchen**.\n2. **Home Assistant** antippen.\n3. Code eintippen → **Koppeln**.\n\nDer Code gilt 10 Minuten und für ein Programm.",
+                    "**Code: {code}**\n\n1. Open the ThinkKira program or app on the same Wi-Fi → **Start** → **Search again**.\n2. Tap **Home Assistant**.\n3. Enter the code → **Pair**.\n\nThe code is valid for 10 minutes and for one program.",
+                ),
+                "data": {"entfernen": ("Gekoppelte Programme entfernen", "Remove paired programs")},
+            },
+            "werte": {
+                "title": ("ThinkKira-Gerät", "ThinkKira device"),
                 "data": {
                     "details_minuten": ("Einzelheiten holen alle", "Fetch details every"),
                     "nachrichten_mitlesen": ("Nachrichten empfangen", "Receive messages"),
@@ -226,6 +241,18 @@ TEXTE = {
             "wetter_eingabe": ("Server-Adresse, Token oder Ort fehlt", "Server address, token or place is missing"),
             "wetter_server": ("WeatherNow-Server nicht erreichbar", "WeatherNow server cannot be reached"),
             "wetter_token": ("API-Token falsch", "Wrong API token"),
+            "nur_heimnetz": ("Nur im Heimnetz", "Home network only"),
+            "nicht_gekoppelt": ("Nicht gekoppelt", "Not paired"),
+            "auftrag_weg": ("Gibt es nicht", "Does not exist"),
+            "code_abgelaufen": (
+                "Der Code ist abgelaufen. In Home Assistant beim ThinkKira-Gerät einen neuen zeigen lassen.",
+                "The code has expired. Show a new one in Home Assistant on the ThinkKira device.",
+            ),
+            "code_falsch": ("Der Code stimmt nicht.", "The code is wrong."),
+            "code_zu_oft": (
+                "Zu oft falsch. In Home Assistant beim ThinkKira-Gerät einen neuen Code zeigen lassen.",
+                "Wrong too often. Show a new code in Home Assistant on the ThinkKira device.",
+            ),
             "wetter_ort": ("Ort nicht gefunden", "Place not found"),
             "update_loescht": (
                 "Dieses Update löscht den Speicher des Geräts. Bitte mit dem ThinkKira-Programm am USB-Kabel aufspielen.",

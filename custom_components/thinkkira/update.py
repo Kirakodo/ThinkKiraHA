@@ -6,6 +6,7 @@ import asyncio
 from collections.abc import Callable
 import contextlib
 import logging
+import re
 import time
 from typing import Any
 
@@ -20,7 +21,7 @@ from . import nrf_dfu
 from .const import REPO, USB
 from .coordinator import FirmwareCoordinator, ThinkKiraCoordinator, ThinkKiraEntry, firmware_stand
 from .entity import ThinkKiraEntity
-from .geraet import fehler
+from .geraet import ThinkKiraGeraet, fehler
 from .leitung import LeitungFehler, jarvis_bruecke
 from .suche import usb_suchen
 
@@ -81,13 +82,13 @@ class ThinkKiraUpdate(ThinkKiraEntity, UpdateEntity):
         self.async_write_ha_state()
 
 
-async def aufspielen(hass: HomeAssistant, c: ThinkKiraCoordinator, stand: Callable[[int | None], None]) -> None:
-    """Neueste Firmware aufspielen, aus der Update-Anzeige und aus der ThinkKira-Oberfläche."""
+async def aufspielen(hass: HomeAssistant, c: ThinkKiraCoordinator, stand: Callable[[int | None], None], tag: str = "") -> None:
+    """Neueste Firmware aufspielen, aus der Update-Anzeige, der ThinkKira-Oberfläche, der App und Jarvis. tag: andere Version (GAT)."""
     neueste = await firmware_stand(hass, c.modell)
     await neueste.async_refresh()  # aufgespielt wird immer das neueste Release
     if neueste.loescht:
         raise fehler("update_loescht")
-    await (usb_update(hass, c, stand) if c.weg == USB else funk_update(hass, c))
+    await (usb_update(hass, c, stand, tag) if c.weg == USB else funk_update(hass, c))
 
 
 async def funk_update(hass: HomeAssistant, c: ThinkKiraCoordinator) -> None:
@@ -127,12 +128,28 @@ async def funk_update(hass: HomeAssistant, c: ThinkKiraCoordinator) -> None:
     raise fehler("update_wartet")
 
 
-async def usb_update(hass: HomeAssistant, c: ThinkKiraCoordinator, stand: Any) -> None:
-    """GAT: Paket von GitHub laden, in den Update-Modus schicken, über das Kabel aufspielen, auf die neue Version warten."""
+async def usb_update(hass: HomeAssistant, c: ThinkKiraCoordinator, stand: Any, tag: str = "") -> None:
+    """GAT aktualisieren und auf die neue Version warten."""
     g = c.geraet
+    try:
+        await kabel_update(hass, g, c.seriennr, stand, tag)
+    finally:
+        c.neu_lesen()
+    ende = time.monotonic() + 90
+    while time.monotonic() < ende:
+        await asyncio.sleep(3)
+        await c.async_refresh()
+        if c.last_update_success and g.d.get("version"):
+            return
+    raise fehler("dfu_nicht_uebernommen" if g.d.get("update_modus") else "update_wartet")
+
+
+async def kabel_update(hass: HomeAssistant, g: ThinkKiraGeraet, seriennr: str, stand: Any, tag: str = "") -> None:
+    """Paket von GitHub laden, in den Update-Modus schicken, über das Kabel aufspielen."""
     if g.gesperrt:
         raise fehler("update_laeuft")
-    url = f"https://github.com/{REPO[c.modell]}/releases/latest/download/thinkkira-gat-ota.zip"
+    weg = f"download/{tag}" if re.fullmatch(r"v\d+\.\d+\.\d+", tag) else "latest/download"
+    url = f"https://github.com/{REPO[g.modell]}/releases/{weg}/thinkkira-gat-ota.zip"
     try:
         async with async_get_clientsession(hass).get(url, timeout=aiohttp.ClientTimeout(total=120)) as r:
             r.raise_for_status()
@@ -147,7 +164,7 @@ async def usb_update(hass: HomeAssistant, c: ThinkKiraCoordinator, stand: Any) -
         if jarvis:
             schluessel = await jarvis.usb_sperren(g.port)
         stand(5)
-        port = await _update_modus(hass, c)
+        port = await _update_modus(hass, g, seriennr)
         if jarvis:
             jarvis.belegt.add(zweiter := jarvis.usb_key(port))
         try:
@@ -168,20 +185,11 @@ async def usb_update(hass: HomeAssistant, c: ThinkKiraCoordinator, stand: Any) -
             jarvis.belegt.discard(schluessel)
         g.gesperrt = False
         g.d.pop("version", None)
-        c.neu_lesen()
-    ende = time.monotonic() + 90
-    while time.monotonic() < ende:
-        await asyncio.sleep(3)
-        await c.async_refresh()
-        if c.last_update_success and g.d.get("version"):
-            return
-    raise fehler("dfu_nicht_uebernommen" if g.d.get("update_modus") else "update_wartet")
 
 
-async def _update_modus(hass: HomeAssistant, c: ThinkKiraCoordinator) -> str:
-    nr = c.seriennr
+async def _update_modus(hass: HomeAssistant, g: ThinkKiraGeraet, nr: str) -> str:
     vorher = {p["port"] for p in await usb_suchen(hass) if p["update"]}
-    da = next((p for p in await usb_suchen(hass) if (p["seriennr"] == nr if nr else p["port"] == c.geraet.port)), None)
+    da = next((p for p in await usb_suchen(hass) if (p["seriennr"] == nr if nr else p["port"] == g.port)), None)
     if not da:
         raise fehler("nicht_angesteckt")
     if da["update"]:

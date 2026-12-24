@@ -8,6 +8,7 @@ from unittest.mock import patch
 import pytest
 
 from custom_components.thinkkira import app, proto
+from custom_components.thinkkira.bruecke import bruecke
 from custom_components.thinkkira.const import DOMAIN
 
 from .test_wlan import hinzu
@@ -72,6 +73,7 @@ async def test_gespraech(hass, m5, ruf) -> None:
 
 async def test_vergessenes_fenster(hass, m5, ruf) -> None:
     chip = (await ruf("geraete"))[1]["geraete"][0]["id"]
+    await bruecke(hass).beenden()  # die läuft sonst dauernd mit
     with patch.object(app, "_STILL", -1), patch.object(app.asyncio, "sleep"):
         await ruf(f"g/{chip}/auf", {"sitzung": "a1"})
         await hass.async_block_till_done(wait_background_tasks=True)
@@ -91,6 +93,7 @@ async def test_adresse(hass, m5, sx, ruf) -> None:
 
 
 async def test_suchen(hass, m5, sx, ruf) -> None:
+    await bruecke(hass).beenden()  # die läuft sonst dauernd mit
     berichte = {m5.ip: {"modell": "m5", "name": "M5 Rucksack"}, sx.ip: {"modell": "sx", "name": "SX Dach"}}
     with patch("custom_components.thinkkira.wlan_suchen", return_value=berichte):
         _st, d = await ruf("suchen", {})

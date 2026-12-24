@@ -8,6 +8,8 @@
 <a href="#geräte-hinzufügen">Geräte hinzufügen</a> ·
 <a href="#oberfläche">Oberfläche</a> ·
 <a href="#was-geht">Was geht</a> ·
+<a href="#gat-in-der-app">GAT in der App</a> ·
+<a href="#jarvis">Jarvis</a> ·
 <a href="#nachrichten">Nachrichten</a> ·
 <a href="#gut-zu-wissen">Gut zu wissen</a> ·
 <a href="#changelog">Changelog</a>
@@ -66,6 +68,22 @@ Angezeigt wird nur, was die Firmware des Geräts kann.
 | Nachrichten empfangen | – | – | ✓ |
 | Firmware aktualisieren | ✓ | ✓ | ✓ |
 
+## GAT in der App
+
+Ein GAT am USB-Anschluss von Home Assistant erscheint auch im [ThinkKira-Programm](https://github.com/Kirakodo/ThinkKira) am PC und in der Android-App, wenn sie im selben WLAN sind. Einmal koppeln:
+
+1. **Einstellungen → Geräte & Dienste → ThinkKira**, beim GAT auf das Zahnrad → **ThinkKira-Programm oder App koppeln**. Dort steht der Code.
+2. Im Programm oder in der App: **Start → Nochmal suchen**, dann **Home Assistant** antippen.
+3. Code eintippen → **Koppeln**.
+
+Programm, App und Home Assistant benutzen das GAT gleichzeitig. Das Firmware-Update geht von überall über das Kabel. Home Assistant benutzt dafür Port 8287, nur im Heimnetz.
+
+## Jarvis
+
+ThinkKira ist für M5, SX und GAT zuständig und gibt sie an [Jarvis](https://github.com/Kirakodo/Jarvis_AMP) weiter, wenn beide installiert sind. Jarvis braucht dafür die Integration ab Version JVERSION. Programme und Apps, die schon mit Jarvis gekoppelt sind, laufen ohne neuen Code weiter.
+
+Mit Jarvis 1.5.0 bleibt alles wie bisher: Jarvis hält den USB-Anschluss, ThinkKira benutzt ihn mit. Ältere Versionen können ihn nicht teilen.
+
 ## Nachrichten
 
 An alle: die Entität **Nachricht an alle** benutzen. An ein bestimmtes Gerät oder einen anderen Kanal:
@@ -83,9 +101,13 @@ data:
 - M5 und SX erlauben nur eine Verbindung gleichzeitig. Die Integration verbindet sich deshalb nur kurz. Empfangene Nachrichten zeigt sie dort nicht, sie würden sonst in der App fehlen.
 - Energieprofile, die das WLAN abschalten, bietet sie nicht an. Das Gerät wäre danach nicht mehr erreichbar.
 - Bei einem Update, das den Speicher löscht, wird nicht automatisch installiert. Dafür das [ThinkKira-Programm](https://github.com/Kirakodo/ThinkKira) benutzen.
-- **Jarvis:** Ein GAT, das über die Jarvis-Integration läuft, braucht dort Version 1.5.0 oder neuer. Dann teilen sich beide den USB-Anschluss.
 
 ## Changelog
+
+### 0.3.0
+
+- GAT am USB auch im ThinkKira-Programm und in der App, ohne Jarvis: koppeln mit Code, Firmware-Update über das Kabel
+- ThinkKira ist für M5, SX und GAT zuständig und gibt sie an Jarvis weiter, bestehende Kopplungen bleiben
 
 ### 0.2.0
 

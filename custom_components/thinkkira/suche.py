@@ -20,15 +20,23 @@ from .geraet import bericht_holen
 from .leitung import LeitungFehler
 
 
-async def _adressen(hass: HomeAssistant) -> list[str]:
-    out: dict[str, None] = {}
-    for a in await network.async_get_adapters(hass):
+def eigene_adressen(adapter: list[Any]) -> list[tuple[str, ipaddress.IPv4Network]]:
+    """Adressen von Home Assistant im Heimnetz, ohne die internen Netze."""
+    out = []
+    for a in adapter:
         if not a["enabled"] or a["name"].startswith(("hassio", "docker", "veth", "br-", "lo")):
             continue
         for ip in a["ipv4"]:
-            netz = ipaddress.ip_network(f"{ip['address']}/{max(24, ip['network_prefix'])}", strict=False)
+            netz = ipaddress.IPv4Network(f"{ip['address']}/{max(24, ip['network_prefix'])}", strict=False)
             if netz.is_private and not netz.is_loopback:
-                out.update(dict.fromkeys(str(h) for h in netz.hosts() if str(h) != ip["address"]))
+                out.append((ip["address"], netz))
+    return out
+
+
+async def _adressen(hass: HomeAssistant) -> list[str]:
+    out: dict[str, None] = {}
+    for ich, netz in eigene_adressen(await network.async_get_adapters(hass)):
+        out.update(dict.fromkeys(str(h) for h in netz.hosts() if str(h) != ich))
     return list(out)[:1024]
 
 

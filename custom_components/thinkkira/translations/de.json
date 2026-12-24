@@ -85,6 +85,20 @@
     "step": {
       "init": {
         "title": "ThinkKira-Gerät",
+        "menu_options": {
+          "koppeln": "ThinkKira-Programm oder App koppeln",
+          "werte": "Einstellungen"
+        }
+      },
+      "koppeln": {
+        "title": "ThinkKira koppeln",
+        "description": "**Code: {code}**\n\n1. ThinkKira-Programm oder App im selben WLAN öffnen → **Start** → **Nochmal suchen**.\n2. **Home Assistant** antippen.\n3. Code eintippen → **Koppeln**.\n\nDer Code gilt 10 Minuten und für ein Programm.",
+        "data": {
+          "entfernen": "Gekoppelte Programme entfernen"
+        }
+      },
+      "werte": {
+        "title": "ThinkKira-Gerät",
         "data": {
           "details_minuten": "Einzelheiten holen alle",
           "nachrichten_mitlesen": "Nachrichten empfangen"
@@ -372,6 +386,24 @@
     },
     "wetter_token": {
       "message": "API-Token falsch"
+    },
+    "nur_heimnetz": {
+      "message": "Nur im Heimnetz"
+    },
+    "nicht_gekoppelt": {
+      "message": "Nicht gekoppelt"
+    },
+    "auftrag_weg": {
+      "message": "Gibt es nicht"
+    },
+    "code_abgelaufen": {
+      "message": "Der Code ist abgelaufen. In Home Assistant beim ThinkKira-Gerät einen neuen zeigen lassen."
+    },
+    "code_falsch": {
+      "message": "Der Code stimmt nicht."
+    },
+    "code_zu_oft": {
+      "message": "Zu oft falsch. In Home Assistant beim ThinkKira-Gerät einen neuen Code zeigen lassen."
     },
     "wetter_ort": {
       "message": "Ort nicht gefunden"

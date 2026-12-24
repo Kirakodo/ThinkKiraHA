@@ -14,6 +14,7 @@ import aiohttp
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 
 from . import proto
@@ -29,6 +30,23 @@ _ABFRAGEN: dict[str, tuple[tuple[str, str], ...]] = {
     SX: (("get", "m|"), ("stats", "s|end"), ("live", "lv|"), ("mqtt", "mq|"), ("led", "LD|"), ("lang", "lg|"), ("wifiloc", "WL|")),
     GAT: (("get", "m|"), ("pos", "P|"), ("kget", "k|end"), ("live", "lv|")),
 }
+
+
+async def text(hass: HomeAssistant, schluessel: str, werte: dict[str, str] | None = None, art: str = "exceptions") -> str:
+    """Text in der Sprache von Home Assistant, für Fenster, die ihn nicht selbst übersetzen."""
+    alle = await async_get_translations(hass, hass.config.language, art, [DOMAIN])
+    t = alle.get(f"component.{DOMAIN}.{art}.{schluessel}" + (".message" if art == "exceptions" else ""), schluessel)
+    for k, v in (werte or {}).items():
+        t = t.replace("{" + k + "}", str(v))
+    return t
+
+
+async def meldung(hass: HomeAssistant, err: Exception) -> str:
+    if isinstance(err, LeitungFehler):
+        return await text(hass, err.schluessel)
+    if isinstance(err, HomeAssistantError) and err.translation_key:
+        return await text(hass, err.translation_key, err.translation_placeholders)
+    return str(err)[:200] or type(err).__name__
 
 
 def fehler(schluessel: str, **platzhalter: str) -> HomeAssistantError:
