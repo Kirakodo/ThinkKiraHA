@@ -352,6 +352,30 @@
     "github": {
       "message": "Die Firmware ließ sich nicht von GitHub laden. Hat Home Assistant Internet?"
     },
+    "app_admin": {
+      "message": "Die ThinkKira-Oberfläche ist nur für Administratoren."
+    },
+    "app_gefunden": {
+      "message": "Neu gefunden: {namen}. Hinzufügen unter Einstellungen → Geräte & Dienste → Entdeckt."
+    },
+    "live_https": {
+      "message": "Die Live-Adresse muss mit https:// beginnen."
+    },
+    "live_weg": {
+      "message": "Die Live-Adresse ist im Internet nicht erreichbar."
+    },
+    "wetter_eingabe": {
+      "message": "Server-Adresse, Token oder Ort fehlt"
+    },
+    "wetter_server": {
+      "message": "WeatherNow-Server nicht erreichbar"
+    },
+    "wetter_token": {
+      "message": "API-Token falsch"
+    },
+    "wetter_ort": {
+      "message": "Ort nicht gefunden"
+    },
     "update_loescht": {
       "message": "Dieses Update löscht den Speicher des Geräts. Bitte mit dem ThinkKira-Programm am USB-Kabel aufspielen."
     },

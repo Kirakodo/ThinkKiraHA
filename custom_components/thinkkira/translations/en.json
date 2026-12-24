@@ -352,6 +352,30 @@
     "github": {
       "message": "The firmware could not be loaded from GitHub. Is Home Assistant online?"
     },
+    "app_admin": {
+      "message": "The ThinkKira panel is for administrators only."
+    },
+    "app_gefunden": {
+      "message": "Newly found: {namen}. Add them under Settings → Devices & services → Discovered."
+    },
+    "live_https": {
+      "message": "The live address must start with https://."
+    },
+    "live_weg": {
+      "message": "The live address cannot be reached on the internet."
+    },
+    "wetter_eingabe": {
+      "message": "Server address, token or place is missing"
+    },
+    "wetter_server": {
+      "message": "WeatherNow server cannot be reached"
+    },
+    "wetter_token": {
+      "message": "Wrong API token"
+    },
+    "wetter_ort": {
+      "message": "Place not found"
+    },
     "update_loescht": {
       "message": "This update erases the device. Please install it with the ThinkKira app over USB."
     },

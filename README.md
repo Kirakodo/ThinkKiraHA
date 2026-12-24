@@ -6,6 +6,7 @@
 <a href="#testversion">Testversion</a> ·
 <a href="#installation">Installation</a> ·
 <a href="#geräte-hinzufügen">Geräte hinzufügen</a> ·
+<a href="#oberfläche">Oberfläche</a> ·
 <a href="#was-geht">Was geht</a> ·
 <a href="#nachrichten">Nachrichten</a> ·
 <a href="#gut-zu-wissen">Gut zu wissen</a> ·
@@ -37,6 +38,16 @@ M5 und SX im WLAN erscheinen unter **Einstellungen → Geräte & Dienste → Ent
 Dort auf **Hinzufügen** klicken. Ein GAT am USB-Anschluss von Home Assistant wird genauso angeboten.
 
 Fehlt ein Gerät: **Integration hinzufügen → ThinkKira**, dann im WLAN suchen, den USB-Anschluss wählen oder die Adresse eintippen.
+
+## Oberfläche
+
+Nach dem Hinzufügen steht **ThinkKira** links im Menü von Home Assistant. Dort ist das ganze [ThinkKira-Programm](https://github.com/Kirakodo/ThinkKira) für alle eingerichteten Geräte: Karte, Einstellungen, Konsole, Designer und Firmware.
+
+<p align="center"><img src="docs/bilder/oberflaeche.png" alt="ThinkKira-Oberfläche in Home Assistant" width="80%"></p>
+
+- Nur Administratoren sehen den Menüpunkt. Koppeln ist nicht nötig.
+- Von einer Geräteseite kommst du über **Besuchen** direkt dorthin.
+- Nicht dabei sind MQTT für das GAT, „Ohne Internet“ und neue Geräte ohne ThinkKira aufspielen.
 
 ## Was geht
 
@@ -74,6 +85,11 @@ data:
 - **Jarvis:** Ein GAT, das über die Jarvis-Integration läuft, braucht dort Version 1.5.0 oder neuer. Dann teilen sich beide den USB-Anschluss.
 
 ## Changelog
+
+### 0.2.0
+
+- ThinkKira-Oberfläche im Menü von Home Assistant: Karte, Einstellungen, Konsole, Designer und Firmware für jedes Gerät
+- Link von jeder Geräteseite zur Oberfläche
 
 ### 0.1.0
 

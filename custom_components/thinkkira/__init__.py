@@ -13,7 +13,7 @@ from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.typing import ConfigType
 import voluptuous as vol
 
-from . import proto
+from . import app, proto
 from .const import DOMAIN, PLATFORMS
 from .coordinator import ThinkKiraCoordinator, ThinkKiraEntry
 from .geraet import fehler
@@ -65,6 +65,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ThinkKiraEntry) -> bool:
     entry.runtime_data = c
     entry.async_on_unload(entry.add_update_listener(_neu_laden))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    await app.einrichten(hass)
     _weitere_suchen(hass)
     return True
 
@@ -73,6 +74,11 @@ async def async_unload_entry(hass: HomeAssistant, entry: ThinkKiraEntry) -> bool
     if ok := await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
         await entry.runtime_data.beenden()
     return ok
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: ThinkKiraEntry) -> None:
+    if not hass.config_entries.async_entries(DOMAIN):  # letztes Gerät gelöscht: Menüpunkt weg
+        app.entfernen(hass)
 
 
 async def _neu_laden(hass: HomeAssistant, entry: ThinkKiraEntry) -> None:

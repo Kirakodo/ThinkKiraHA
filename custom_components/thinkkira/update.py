@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Callable
 import contextlib
 import logging
 import time
@@ -66,12 +67,9 @@ class ThinkKiraUpdate(ThinkKiraEntity, UpdateEntity):
         return f"https://github.com/{repo}/releases/tag/v{self._neueste.data}" if self._neueste.data else f"https://github.com/{repo}/releases"
 
     async def async_install(self, version: str | None, backup: bool, **kwargs: Any) -> None:
-        await self._neueste.async_refresh()  # aufgespielt wird immer das neueste Release
-        if self._neueste.loescht:
-            raise fehler("update_loescht")
         self._stand(None)
         try:
-            await (usb_update(self.hass, self.coordinator, self._stand) if self.coordinator.weg == USB else self._funk())
+            await aufspielen(self.hass, self.coordinator, self._stand)
         finally:
             self._attr_in_progress = False
             self._attr_update_percentage = None
@@ -82,40 +80,51 @@ class ThinkKiraUpdate(ThinkKiraEntity, UpdateEntity):
         self._attr_in_progress, self._attr_update_percentage = True, prozent
         self.async_write_ha_state()
 
-    async def _funk(self) -> None:
-        """M5 und SX: Update auslösen, dann warten, bis das Gerät mit der neuen Version antwortet."""
-        g, vorher = self.coordinator.geraet, self.installed_version
-        try:
-            async with g.sitzung() as s:
-                antwort = ""
-                ende = time.monotonic() + 75
-                zeile = await s.fragen("upd|go", "u|", 15)
-                while zeile and time.monotonic() < ende:
-                    antwort = zeile
-                    if zeile.split("|")[1] not in ("checking", "available", "idle"):
-                        break
-                    zeile = await s.fragen("upd", "u|", 10)
-                    if zeile.split("|")[1:2] == ["checking"]:
-                        await asyncio.sleep(2)
-        except LeitungFehler as err:
-            if err.schluessel != "verbindung_verloren":  # verloren: Es startet gerade neu und lädt
-                raise fehler(err.schluessel) from err
-            antwort = "u|start"
-        t = (antwort.split("|") + [""] * 5)[1:5]
-        if t[0] == "none":
-            await self.coordinator.async_request_refresh()
-            raise fehler("update_keins")
-        if t[0] in ("err", "error"):
-            raise fehler("geraet_meldet", meldung=t[3] or "Update")
-        ende = time.monotonic() + 420
-        while time.monotonic() < ende:
-            await asyncio.sleep(6)
-            with contextlib.suppress(LeitungFehler):
-                if (r := await g.bericht()).get("version") not in (None, vorher):
-                    g.d.update(r)
-                    self.coordinator.bald_neu(5)
-                    return
-        raise fehler("update_wartet")
+
+async def aufspielen(hass: HomeAssistant, c: ThinkKiraCoordinator, stand: Callable[[int | None], None]) -> None:
+    """Neueste Firmware aufspielen, aus der Update-Anzeige und aus der ThinkKira-Oberfläche."""
+    neueste = await firmware_stand(hass, c.modell)
+    await neueste.async_refresh()  # aufgespielt wird immer das neueste Release
+    if neueste.loescht:
+        raise fehler("update_loescht")
+    await (usb_update(hass, c, stand) if c.weg == USB else funk_update(hass, c))
+
+
+async def funk_update(hass: HomeAssistant, c: ThinkKiraCoordinator) -> None:
+    """M5 und SX: Update auslösen, dann warten, bis das Gerät mit der neuen Version antwortet."""
+    g = c.geraet
+    vorher = g.d.get("version")
+    try:
+        async with g.sitzung() as s:
+            antwort = ""
+            ende = time.monotonic() + 75
+            zeile = await s.fragen("upd|go", "u|", 15)
+            while zeile and time.monotonic() < ende:
+                antwort = zeile
+                if zeile.split("|")[1] not in ("checking", "available", "idle"):
+                    break
+                zeile = await s.fragen("upd", "u|", 10)
+                if zeile.split("|")[1:2] == ["checking"]:
+                    await asyncio.sleep(2)
+    except LeitungFehler as err:
+        if err.schluessel != "verbindung_verloren":  # verloren: Es startet gerade neu und lädt
+            raise fehler(err.schluessel) from err
+        antwort = "u|start"
+    t = (antwort.split("|") + [""] * 5)[1:5]
+    if t[0] == "none":
+        await c.async_request_refresh()
+        raise fehler("update_keins")
+    if t[0] in ("err", "error"):
+        raise fehler("geraet_meldet", meldung=t[3] or "Update")
+    ende = time.monotonic() + 420
+    while time.monotonic() < ende:
+        await asyncio.sleep(6)
+        with contextlib.suppress(LeitungFehler):
+            if (r := await g.bericht()).get("version") not in (None, vorher):
+                g.d.update(r)
+                c.bald_neu(5)
+                return
+    raise fehler("update_wartet")
 
 
 async def usb_update(hass: HomeAssistant, c: ThinkKiraCoordinator, stand: Any) -> None:

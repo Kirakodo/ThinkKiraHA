@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="de" data-bs-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- blob: = Werkzeuge aus den Firmware-Releases; https: Bilder/Verbindungen = Karten-Kacheln, Overpass, Nominatim; http: = Geräte im WLAN -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' blob: data: https: http:; worker-src 'self' blob:"
+    />
+    <title>ThinkKira</title>
+    <link rel="icon" href="./assets/logo-jCMqGgpp.svg" />
+    <script type="module" crossorigin src="./assets/index-D7ft_5r8.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DmwhqDTn.css">
+  </head>
+  <body>
+    <header class="tk-kopf">
+      <img src="data:image/svg+xml,%3csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20240%20240'%20width='512'%20height='512'%20role='img'%20aria-label='ThinkKira%20Logo'%3e%3cg%20class='r1'%3e%3ccircle%20cx='120'%20cy='120'%20r='104'%20fill='none'%20stroke='%233B82F6'%20stroke-width='3'%20stroke-dasharray='2%205'%20opacity='.7'/%3e%3c/g%3e%3cg%20class='r2'%3e%3ccircle%20cx='120'%20cy='120'%20r='88'%20fill='none'%20stroke='%233B82F6'%20stroke-width='12'%20stroke-dasharray='78%2014'/%3e%3c/g%3e%3cg%20class='r3'%3e%3ccircle%20cx='120'%20cy='120'%20r='70'%20fill='none'%20stroke='%232DD4BF'%20stroke-width='2'%20stroke-dasharray='3%206'/%3e%3c/g%3e%3cg%20class='r4'%3e%3cpolygon%20points='120,62%20170,91%20170,149%20120,178%2070,149%2070,91'%20fill='%230A1220'%20stroke='%233B82F6'%20stroke-width='5'/%3e%3c/g%3e%3cpath%20class='k'%20pathLength='1'%20d='M104%2092V148M136%2092L106%20119L138%20148'%20stroke='%23E6F0FF'%20stroke-width='11'%20fill='none'%20stroke-linejoin='miter'/%3e%3cpath%20d='M8%20120H32M208%20120H232'%20stroke='%233B82F6'%20stroke-width='4'/%3e%3c/svg%3e" alt="" class="tk-logo" width="40" height="40" />
+      <span class="tk-name">ThinkKira</span>
+      <span class="tk-version" id="tk-version"></span>
+      <span class="tk-luecke"></span>
+      <button type="button" class="tk-kopfstatus" id="tk-kopfstatus"></button>
+      <div class="tk-sprache" role="group" aria-label="Sprache / Language">
+        <button type="button" data-lang="de">DE</button>
+        <button type="button" data-lang="en">EN</button>
+      </div>
+    </header>
+    <main id="tk-inhalt">
+      <section id="tk-start" class="tk-seite"></section>
+      <section id="tk-werkzeugbereich" class="tk-seite" hidden></section>
+    </main>
+    <nav class="tk-menue" id="tk-menue" aria-label="Menü"></nav>
+  </body>
+</html>

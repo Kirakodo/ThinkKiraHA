@@ -30,6 +30,7 @@ class ThinkKiraEntity(CoordinatorEntity[ThinkKiraCoordinator]):
             model=f"ThinkKira {KURZ[coordinator.modell]}",
             model_id=GERAET[coordinator.modell],
             sw_version=d.get("version"),
+            configuration_url=f"homeassistant://{DOMAIN}",
         )
 
     @property

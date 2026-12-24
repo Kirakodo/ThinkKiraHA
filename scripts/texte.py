@@ -216,6 +216,17 @@ TEXTE = {
                 "MQTT is not set up yet: no channel sends or receives anything. You can set it up in the ThinkKira program under Device → MQTT.",
             ),
             "github": ("Die Firmware ließ sich nicht von GitHub laden. Hat Home Assistant Internet?", "The firmware could not be loaded from GitHub. Is Home Assistant online?"),
+            "app_admin": ("Die ThinkKira-Oberfläche ist nur für Administratoren.", "The ThinkKira panel is for administrators only."),
+            "app_gefunden": (
+                "Neu gefunden: {namen}. Hinzufügen unter Einstellungen → Geräte & Dienste → Entdeckt.",
+                "Newly found: {namen}. Add them under Settings → Devices & services → Discovered.",
+            ),
+            "live_https": ("Die Live-Adresse muss mit https:// beginnen.", "The live address must start with https://."),
+            "live_weg": ("Die Live-Adresse ist im Internet nicht erreichbar.", "The live address cannot be reached on the internet."),
+            "wetter_eingabe": ("Server-Adresse, Token oder Ort fehlt", "Server address, token or place is missing"),
+            "wetter_server": ("WeatherNow-Server nicht erreichbar", "WeatherNow server cannot be reached"),
+            "wetter_token": ("API-Token falsch", "Wrong API token"),
+            "wetter_ort": ("Ort nicht gefunden", "Place not found"),
             "update_loescht": (
                 "Dieses Update löscht den Speicher des Geräts. Bitte mit dem ThinkKira-Programm am USB-Kabel aufspielen.",
                 "This update erases the device. Please install it with the ThinkKira app over USB.",
