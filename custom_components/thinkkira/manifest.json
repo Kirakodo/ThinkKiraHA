@@ -1,0 +1,11 @@
+{
+  "domain": "thinkkira",
+  "name": "ThinkKira",
+  "codeowners": ["@Kirakodo"],
+  "config_flow": true,
+  "documentation": "https://github.com/Kirakodo/ThinkKiraHA",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/Kirakodo/ThinkKiraHA/issues",
+  "version": "0.0.1"
+}

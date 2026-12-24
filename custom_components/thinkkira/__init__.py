@@ -1,0 +1,1 @@
+"""ThinkKira für Home Assistant."""
