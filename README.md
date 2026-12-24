@@ -1,15 +1,84 @@
 <p align="center"><img src="docs/bilder/banner.png" alt="ThinkKira für Home Assistant" width="100%"></p>
 
-# ThinkKira für Home Assistant
+<p align="center"><b>Deine ThinkKira-Geräte (M5, SX, GAT) in Home Assistant ansehen und steuern.</b></p>
 
-**Deine ThinkKira-Geräte (M5, SX, GAT) in Home Assistant ansehen und steuern.**
+<p align="center">
+<a href="#testversion">Testversion</a> ·
+<a href="#installation">Installation</a> ·
+<a href="#geräte-hinzufügen">Geräte hinzufügen</a> ·
+<a href="#was-geht">Was geht</a> ·
+<a href="#nachrichten">Nachrichten</a> ·
+<a href="#gut-zu-wissen">Gut zu wissen</a> ·
+<a href="#changelog">Changelog</a>
+</p>
 
-> **Testversion, im Aufbau.** Version 0.0.1 legt nur den Platz an. Geräte hinzufügen kommt mit Version 0.1.0.
+## Testversion
 
-## Installation über HACS
+Diese Integration ist neu und bisher nur mit nachgebauten Geräten getestet. Fehler bitte als
+[Issue](https://github.com/Kirakodo/ThinkKiraHA/issues) melden.
 
-1. HACS öffnen → ⋮ → **Benutzerdefinierte Repositories**.
+## Installation
+
+Du brauchst [HACS](https://hacs.xyz) und Home Assistant ab 2026.2. Das Logo zeigt Home Assistant ab 2026.3.
+
+1. HACS öffnen, oben rechts auf ⋮ und **Benutzerdefinierte Repositories**.
 2. `https://github.com/Kirakodo/ThinkKiraHA` eintragen, Typ **Integration**, **Hinzufügen**.
-3. **ThinkKira** herunterladen und Home Assistant neu starten.
+3. **ThinkKira** öffnen und **Herunterladen**.
+4. Home Assistant neu starten.
 
-Firmware und Programm: [ThinkKira](https://github.com/Kirakodo/ThinkKira)
+## Geräte hinzufügen
+
+M5 und SX im WLAN erscheinen unter **Einstellungen → Geräte & Dienste → Entdeckt** mit ihrem eigenen Namen.
+Dort auf **Hinzufügen** klicken. Ein GAT am USB-Anschluss von Home Assistant wird genauso angeboten.
+
+Fehlt ein Gerät: **Integration hinzufügen → ThinkKira**, dann im WLAN suchen, den USB-Anschluss wählen oder die Adresse eintippen.
+
+## Was geht
+
+Angezeigt wird nur, was die Firmware des Geräts kann.
+
+| | M5 (WLAN) | SX (WLAN) | GAT (USB) |
+| --- | :---: | :---: | :---: |
+| Akku, Mesh-Geräte, Kanalauslastung, Standort | ✓ | ✓ | ✓ |
+| WLAN-Signal, Paketzähler | ✓ | ✓ | – |
+| Gerät suchen, neu starten | ✓ | ✓ | ✓ |
+| Live-Standort, GPS | ✓ | ✓ | ✓ |
+| MQTT ein und aus | ✓ | ✓ | – |
+| Energieprofil | ✓ | – | ✓ |
+| Nachricht senden | ✓ | ✓ | ✓ |
+| Nachrichten empfangen | – | – | ✓ |
+| Firmware aktualisieren | ✓ | ✓ | ✓ |
+
+## Nachrichten
+
+An alle: die Entität **Nachricht an alle** benutzen. An ein bestimmtes Gerät oder einen anderen Kanal:
+
+```yaml
+action: thinkkira.send_message
+data:
+  device_id: DEIN_GERÄT
+  message: Bin gleich da
+  to: "!1a2b3c4d"
+```
+
+## Gut zu wissen
+
+- M5 und SX erlauben nur eine Verbindung gleichzeitig. Die Integration verbindet sich deshalb nur kurz. Empfangene Nachrichten zeigt sie dort nicht, sie würden sonst in der App fehlen.
+- Energieprofile, die das WLAN abschalten, bietet sie nicht an. Das Gerät wäre danach nicht mehr erreichbar.
+- Bei einem Update, das den Speicher löscht, wird nicht automatisch installiert. Dafür das [ThinkKira-Programm](https://github.com/Kirakodo/ThinkKira) benutzen.
+- **Jarvis:** Ein GAT, das über die Jarvis-Integration läuft, braucht dort Version 1.5.0 oder neuer. Dann teilen sich beide den USB-Anschluss.
+
+## Changelog
+
+### 0.1.0
+
+- Geräte finden und hinzufügen: M5 und SX im WLAN, GAT am USB-Anschluss
+- Werte, Schalter, Standort, Nachrichten und Firmware-Updates
+
+### 0.0.1
+
+- Grundversion mit Logo und Banner
+
+## Lizenz
+
+[GPL-3.0](LICENSE). Firmware: [M5](https://github.com/Kirakodo/ThinkKiraM5) · [SX](https://github.com/Kirakodo/ThinkKiraSX) · [GAT](https://github.com/Kirakodo/ThinkKiraGAT)

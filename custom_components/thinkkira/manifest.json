@@ -1,11 +1,21 @@
 {
   "domain": "thinkkira",
   "name": "ThinkKira",
+  "after_dependencies": ["usb", "zeroconf"],
   "codeowners": ["@Kirakodo"],
   "config_flow": true,
+  "dependencies": ["network"],
   "documentation": "https://github.com/Kirakodo/ThinkKiraHA",
   "integration_type": "device",
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/Kirakodo/ThinkKiraHA/issues",
-  "version": "0.0.1"
+  "requirements": ["pyserial>=3.5"],
+  "usb": [
+    {"vid": "239A", "pid": "8029"},
+    {"vid": "239A", "pid": "802A"}
+  ],
+  "version": "0.1.0",
+  "zeroconf": [
+    {"type": "_meshtastic._tcp.local.", "properties": {"tk_model": "*"}}
+  ]
 }

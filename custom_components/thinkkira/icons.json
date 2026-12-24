@@ -1,0 +1,113 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "gps_fix": {
+        "default": "mdi:crosshairs-off",
+        "state": {
+          "on": "mdi:crosshairs-gps"
+        }
+      }
+    },
+    "button": {
+      "suchen": {
+        "default": "mdi:volume-high"
+      },
+      "suchen_blinken": {
+        "default": "mdi:lightbulb-on"
+      }
+    },
+    "event": {
+      "nachricht": {
+        "default": "mdi:message-text"
+      }
+    },
+    "notify": {
+      "nachricht_an_alle": {
+        "default": "mdi:message-arrow-right"
+      }
+    },
+    "select": {
+      "profil": {
+        "default": "mdi:leaf"
+      },
+      "modus": {
+        "default": "mdi:radio-tower"
+      },
+      "sprache": {
+        "default": "mdi:translate"
+      },
+      "anzeige_aus": {
+        "default": "mdi:monitor-off"
+      },
+      "sos_taste": {
+        "default": "mdi:alert-octagon"
+      }
+    },
+    "sensor": {
+      "satelliten": {
+        "default": "mdi:satellite-variant"
+      },
+      "knoten": {
+        "default": "mdi:access-point-network"
+      },
+      "gehoert": {
+        "default": "mdi:ear-hearing"
+      },
+      "auslastung": {
+        "default": "mdi:chart-bell-curve"
+      },
+      "sendezeit": {
+        "default": "mdi:timer-outline"
+      },
+      "pakete_gut": {
+        "default": "mdi:package-down"
+      },
+      "pakete_fehler": {
+        "default": "mdi:package-variant-remove"
+      },
+      "pakete_gesendet": {
+        "default": "mdi:package-up"
+      },
+      "pakete_weiter": {
+        "default": "mdi:package-variant"
+      },
+      "speicher": {
+        "default": "mdi:memory"
+      },
+      "neustarts": {
+        "default": "mdi:restart"
+      },
+      "startgrund": {
+        "default": "mdi:restart-alert"
+      }
+    },
+    "switch": {
+      "live": {
+        "default": "mdi:map-marker-radius"
+      },
+      "gps": {
+        "default": "mdi:satellite-variant"
+      },
+      "led": {
+        "default": "mdi:led-on"
+      },
+      "wlan_ortung": {
+        "default": "mdi:wifi-marker"
+      },
+      "mqtt": {
+        "default": "mdi:cloud-sync"
+      },
+      "toene": {
+        "default": "mdi:volume-high"
+      },
+      "led_hinweise": {
+        "default": "mdi:led-on"
+      }
+    }
+  },
+  "services": {
+    "send_message": {
+      "service": "mdi:message-arrow-right"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+send_message:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: thinkkira
+    message:
+      required: true
+      selector:
+        text:
+          multiline: true
+    to:
+      example: "!1a2b3c4d"
+      selector:
+        text:
+    channel:
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 7
+          mode: box

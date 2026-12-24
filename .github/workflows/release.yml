@@ -1,0 +1,22 @@
+name: Release
+
+# Veröffentlicht die Version aus manifest.json. HACS bietet sie danach als Update an.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(jq -r .version custom_components/thinkkira/manifest.json)
+          awk -v v="### $V" '$0 ~ "^### " {an = index($0, v) == 1} an' README.md | tail -n +2 > notizen.md
+          test -s notizen.md || { echo "Kein Changelog für $V im README"; exit 1; }
+          gh release create "v$V" --target "$GITHUB_SHA" --title "ThinkKira $V" --notes-file notizen.md

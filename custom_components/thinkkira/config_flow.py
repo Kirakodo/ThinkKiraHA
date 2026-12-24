@@ -1,12 +1,240 @@
-"""Einrichtung. Die Geräte kommen mit der nächsten Version."""
+"""Einrichtung: gefundene Geräte bestätigen, im Netz suchen, Adresse eintippen oder USB auswählen."""
 
-from homeassistant.config_entries import ConfigFlow
+from __future__ import annotations
 
-DOMAIN = "thinkkira"
+import asyncio
+import ipaddress
+import re
+from typing import Any
+
+from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
+from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.selector import (
+    BooleanSelector,
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
+    SelectOptionDict,
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
+)
+from homeassistant.helpers.service_info.usb import UsbServiceInfo
+from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
+import voluptuous as vol
+
+from .const import CONF_DETAILS, CONF_MITLESEN, CONF_MODELL, CONF_SERIENNR, CONF_WEG, DETAILS_VORGABE, DOMAIN, GAT, KURZ, USB, WLAN
+from .geraet import ThinkKiraGeraet, bericht_holen
+from .leitung import LeitungFehler, jarvis_bruecke
+from .suche import usb_suchen, wlan_suchen
+
+
+def adresse_ok(host: str) -> bool:
+    """Private IPv4-Adresse oder ein Name im Heimnetz."""
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return bool(re.fullmatch(r"[A-Za-z0-9-]{1,63}(\.(local|lan|home|fritz\.box|internal))?", host)) and not host.isdigit()
+    return ip.version == 4 and ip.is_private and not ip.is_loopback
+
+
+def jarvis_zu_alt(hass: HomeAssistant) -> bool:
+    """Eine Jarvis-Integration vor 1.5.0 kann den USB-Anschluss nicht teilen. Dann lassen wir ihn in Ruhe."""
+    return bool(hass.data.get("jarvis")) and jarvis_bruecke(hass) is None
 
 
 class ThinkKiraConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
-    async def async_step_user(self, user_input=None):
-        return self.async_abort(reason="kommt_bald")
+    def __init__(self) -> None:
+        self._daten: dict[str, Any] = {}
+        self._titel = ""
+        self._gefunden: dict[str, dict[str, Any]] = {}
+        self._usb: list[dict[str, Any]] = []
+        self._suche: asyncio.Task[dict[str, dict[str, Any]]] | None = None
+
+    # ----- Von Hand
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return self.async_show_menu(step_id="user", menu_options=["suchen", "usb_anschluss", "adresse"])
+
+    async def async_step_suchen(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if not self._suche:
+            self._suche = self.hass.async_create_task(wlan_suchen(self.hass))
+        if not self._suche.done():
+            return self.async_show_progress(step_id="suchen", progress_action="suchen", progress_task=self._suche)
+        bekannt = {e.data.get(CONF_HOST) for e in self._async_current_entries()}
+        self._gefunden = {ip: r for ip, r in self._suche.result().items() if ip not in bekannt}
+        self._suche = None
+        return self.async_show_progress_done(next_step_id="auswahl" if self._gefunden else "nichts")
+
+    async def async_step_nichts(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return self.async_show_menu(step_id="nichts", menu_options=["suchen", "usb_anschluss", "adresse"])
+
+    async def async_step_auswahl(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
+        if user_input and CONF_HOST in user_input:  # ist die Suche sofort fertig, kommt hier noch die Menüwahl an
+            if not (errors := await self._wlan(user_input[CONF_HOST])):
+                return self._anlegen()
+        opts = [
+            SelectOptionDict(value=ip, label=f"{r['name'] or r['kurz']} · {KURZ[r['modell']]} · {ip}")
+            for ip, r in sorted(self._gefunden.items(), key=lambda x: x[1]["name"].lower())
+        ]
+        schema = vol.Schema({
+            vol.Required(CONF_HOST, default=opts[0]["value"]): SelectSelector(SelectSelectorConfig(options=opts, mode=SelectSelectorMode.LIST))
+        })
+        return self.async_show_form(step_id="auswahl", data_schema=schema, errors=errors)
+
+    async def async_step_adresse(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
+        host = ""
+        if user_input is not None:
+            host = user_input[CONF_HOST].strip().removeprefix("http://").rstrip("/")
+            if not adresse_ok(host):
+                errors[CONF_HOST] = "adresse_ungueltig"
+            elif not (errors := await self._wlan(host)):
+                return self._anlegen()
+        return self.async_show_form(step_id="adresse", data_schema=vol.Schema({vol.Required(CONF_HOST, default=host): str}), errors=errors)
+
+    async def async_step_usb_anschluss(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if jarvis_zu_alt(self.hass):
+            return self.async_abort(reason="jarvis_alt")
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            p = next((p for p in self._usb if p["port"] == user_input[CONF_PORT]), None)
+            errors = await self._usb_geraet(p["port"], p["seriennr"]) if p else {"base": "nicht_angesteckt"}
+            if not errors:
+                return self._anlegen()
+        bekannt = {e.data.get(CONF_SERIENNR) for e in self._async_current_entries()} - {None, ""}
+        self._usb = [p for p in await usb_suchen(self.hass) if not p["update"] and p["seriennr"] not in bekannt]
+        if not self._usb:
+            return self.async_abort(reason="usb_nichts")
+        opts = [SelectOptionDict(value=p["port"], label=p["port"].rsplit("/", 1)[-1]) for p in self._usb]
+        schema = vol.Schema({
+            vol.Required(CONF_PORT, default=opts[0]["value"]): SelectSelector(SelectSelectorConfig(options=opts, mode=SelectSelectorMode.LIST))
+        })
+        return self.async_show_form(step_id="usb_anschluss", data_schema=schema, errors=errors)
+
+    # ----- Von Home Assistant gefunden
+    async def async_step_zeroconf(self, discovery_info: ZeroconfServiceInfo) -> ConfigFlowResult:
+        return await self._wlan_gefunden(discovery_info.host)
+
+    async def async_step_integration_discovery(self, discovery_info: dict[str, Any]) -> ConfigFlowResult:
+        return await self._wlan_gefunden(discovery_info[CONF_HOST])
+
+    async def _wlan_gefunden(self, host: str) -> ConfigFlowResult:
+        if not adresse_ok(host):
+            return self.async_abort(reason="nicht_unterstuetzt")
+        if any(e.data.get(CONF_HOST) == host and e.state.name == "LOADED" for e in self._async_current_entries()):
+            return self.async_abort(reason="already_configured")  # nicht nochmal verbinden, das stört andere Programme
+        # Gleichzeitig von mehreren Wegen gemeldet: nur einmal fragen
+        if any(f["context"].get("title_placeholders", {}).get("adresse") == host for f in self._async_in_progress()):
+            return self.async_abort(reason="already_in_progress")
+        if fehler := await self._wlan(host):
+            return self.async_abort(reason=next(iter(fehler.values())))
+        return self._anbieten(host)
+
+    async def async_step_usb(self, discovery_info: UsbServiceInfo) -> ConfigFlowResult:
+        if discovery_info.serial_number and any(e.data.get(CONF_SERIENNR) == discovery_info.serial_number for e in self._async_current_entries()):
+            return self.async_abort(reason="already_configured")
+        if jarvis_zu_alt(self.hass):
+            return self.async_abort(reason="jarvis_alt")
+        if fehler := await self._usb_geraet(discovery_info.device, discovery_info.serial_number or ""):
+            return self.async_abort(reason=next(iter(fehler.values())))
+        return self._anbieten("USB")
+
+    def _anbieten(self, wo: str) -> ConfigFlowResult:
+        art = f"ThinkKira {KURZ[self._daten[CONF_MODELL]]}"
+        self.context["title_placeholders"] = {"name": f"{self._titel} · {art} · {wo}" if self._titel != art else f"{art} · {wo}", "adresse": wo}
+        return self._bestaetigen()
+
+    def _bestaetigen(self) -> ConfigFlowResult:
+        self._set_confirm_only()
+        return self.async_show_form(
+            step_id="bestaetigen",
+            description_placeholders={
+                "name": self._titel,
+                "modell": f"ThinkKira {KURZ[self._daten[CONF_MODELL]]}",
+                "weg": self._daten.get(CONF_HOST) or "USB",
+            },
+        )
+
+    async def async_step_bestaetigen(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return self._anlegen() if user_input is not None else self._bestaetigen()
+
+    # ----- Gerät fragen
+    async def _wlan(self, host: str) -> dict[str, str]:
+        try:
+            r = await bericht_holen(self.hass, host)
+            if not r:
+                return {"base": "nicht_unterstuetzt"}
+            d = await ThinkKiraGeraet(self.hass, r["modell"], WLAN, host=host).kennung()
+        except LeitungFehler as err:
+            return {"base": err.schluessel}
+        if not d.get("chip"):
+            return {"base": "keine_antwort"}
+        await self.async_set_unique_id(d["chip"], raise_on_progress=self.source != "user")
+        self._abort_if_unique_id_configured(updates={CONF_HOST: host})
+        self._titel = r["name"] or f"ThinkKira {KURZ[r['modell']]}"
+        self._daten = {CONF_WEG: WLAN, CONF_MODELL: r["modell"], CONF_NAME: self._titel, CONF_HOST: host}
+        return {}
+
+    async def _usb_geraet(self, port: str, seriennr: str) -> dict[str, str]:
+        g = ThinkKiraGeraet(self.hass, GAT, USB, port=port)
+        try:
+            d = await g.kennung()
+        except LeitungFehler as err:
+            return {"base": err.schluessel}
+        finally:
+            await g.schliessen()
+        if not d.get("chip") or not d.get("version"):
+            return {"base": "nicht_unterstuetzt"}  # ein anderes Gerät mit demselben USB-Chip
+        await self.async_set_unique_id(d["chip"], raise_on_progress=self.source != "user")
+        self._abort_if_unique_id_configured(updates={CONF_PORT: port, CONF_SERIENNR: seriennr})
+        self._titel = d.get("name") or "ThinkKira GAT"
+        self._daten = {CONF_WEG: USB, CONF_MODELL: GAT, CONF_NAME: self._titel, CONF_PORT: port, CONF_SERIENNR: seriennr}
+        return {}
+
+    def _anlegen(self) -> ConfigFlowResult:
+        return self.async_create_entry(title=self._titel, data=self._daten)
+
+    # ----- Adresse ändern
+    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        entry = self._get_reconfigure_entry()
+        if entry.data[CONF_WEG] == USB:
+            return self.async_abort(reason="usb_nichts_zu_tun")
+        errors: dict[str, str] = {}
+        host = entry.data[CONF_HOST]
+        if user_input is not None:
+            host = user_input[CONF_HOST].strip().removeprefix("http://").rstrip("/")
+            if not adresse_ok(host):
+                errors[CONF_HOST] = "adresse_ungueltig"
+            else:
+                try:
+                    d = await ThinkKiraGeraet(self.hass, entry.data[CONF_MODELL], WLAN, host=host).kennung()
+                    if d.get("chip") == entry.unique_id:
+                        return self.async_update_reload_and_abort(entry, data_updates={CONF_HOST: host})
+                    errors["base"] = "anderes_geraet"
+                except LeitungFehler as err:
+                    errors["base"] = err.schluessel
+        return self.async_show_form(step_id="reconfigure", data_schema=vol.Schema({vol.Required(CONF_HOST, default=host): str}), errors=errors)
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
+        return ThinkKiraOptionen()
+
+
+class ThinkKiraOptionen(OptionsFlow):
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if user_input is not None:
+            return self.async_create_entry(data={**user_input, CONF_DETAILS: int(user_input[CONF_DETAILS])})
+        o = self.config_entry.options
+        felder: dict[Any, Any] = {
+            vol.Required(CONF_DETAILS, default=o.get(CONF_DETAILS, DETAILS_VORGABE)): NumberSelector(
+                NumberSelectorConfig(min=2, max=120, step=1, mode=NumberSelectorMode.BOX, unit_of_measurement="min")
+            )
+        }
+        if self.config_entry.data[CONF_WEG] == USB:
+            felder[vol.Required(CONF_MITLESEN, default=o.get(CONF_MITLESEN, True))] = BooleanSelector()
+        return self.async_show_form(step_id="init", data_schema=vol.Schema(felder))

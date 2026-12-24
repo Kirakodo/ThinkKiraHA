@@ -1,0 +1,43 @@
+name: Prüfen
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hassfest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: home-assistant/actions/hassfest@master
+
+  hacs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: hacs/action@main
+        with:
+          category: integration
+
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: "Home Assistant 2026.2", python: "3.13", paket: "pytest-homeassistant-custom-component==0.13.316"}
+          - {name: "Home Assistant neueste", python: "3.14", paket: "pytest-homeassistant-custom-component"}
+    name: Tests (${{ matrix.name }})
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install "${{ matrix.paket }}" "pyserial>=3.5" ruff
+      - run: ruff check .
+      - run: python -m pytest -q --show-capture=no -p no:logging

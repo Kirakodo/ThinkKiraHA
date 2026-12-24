@@ -1,0 +1,254 @@
+"""Übersetzungen erzeugen: ein Eintrag = (Deutsch, Englisch). Aufruf: python scripts/texte.py"""
+
+import json
+from pathlib import Path
+
+ZIEL = Path(__file__).resolve().parent.parent / "custom_components" / "thinkkira" / "translations"
+
+VERBINDUNG = {
+    "nicht_erreichbar": ("Das Gerät ist nicht erreichbar. Ist es an und im selben Netz?", "The device cannot be reached. Is it on and in the same network?"),
+    "keine_antwort": ("Das Gerät hat nicht geantwortet. Bitte noch einmal versuchen.", "The device did not answer. Please try again."),
+    "verbindung_verloren": ("Die Verbindung zum Gerät ist abgebrochen. Bitte noch einmal versuchen.", "The connection to the device was lost. Please try again."),
+    "usb_belegt": ("Der USB-Anschluss wird gerade von einer anderen Integration oder einem Add-on benutzt.", "The USB port is in use by another integration or add-on."),
+    "nicht_angesteckt": ("Das Gerät steckt gerade nicht am USB.", "The device is not plugged in."),
+    "update_laeuft": ("Auf dieses Gerät wird gerade eine Firmware aufgespielt.", "Firmware is being installed on this device."),
+    "anderes_geraet": ("Unter dieser Adresse antwortet ein anderes ThinkKira-Gerät.", "A different ThinkKira device answers at this address."),
+    "nicht_unterstuetzt": ("Dort antwortet kein ThinkKira-Gerät.", "No ThinkKira device answers there."),
+}
+MENUE = {
+    "suchen": ("Im WLAN suchen (M5, SX)", "Search the Wi-Fi network (M5, SX)"),
+    "usb_anschluss": ("Am USB-Anschluss (GAT)", "On a USB port (GAT)"),
+    "adresse": ("Adresse eintippen", "Enter an address"),
+}
+ADRESSE = ("Adresse", "Address")
+
+TEXTE = {
+    "config": {
+        "flow_title": ("{name}", "{name}"),
+        "step": {
+            "user": {
+                "title": ("ThinkKira-Gerät hinzufügen", "Add a ThinkKira device"),
+                "description": ("Wo ist das Gerät?", "Where is the device?"),
+                "menu_options": MENUE,
+            },
+            "nichts": {
+                "title": ("Nichts Neues gefunden", "Nothing new found"),
+                "description": (
+                    "Im WLAN ist kein weiteres ThinkKira-Gerät. Prüfe, ob WLAN am Gerät an ist und ob es im selben Netz wie Home Assistant ist.",
+                    "There is no other ThinkKira device on the network. Check that Wi-Fi is on and the device is in the same network as Home Assistant.",
+                ),
+                "menu_options": MENUE,
+            },
+            "auswahl": {"title": ("Gefundene Geräte", "Devices found"), "data": {"host": ("Gerät", "Device")}},
+            "adresse": {
+                "title": ("Adresse eintippen", "Enter an address"),
+                "description": (
+                    "Die WLAN-Adresse steht am Gerät und im ThinkKira-Programm, zum Beispiel 192.168.1.50.",
+                    "The Wi-Fi address is shown on the device and in the ThinkKira program, for example 192.168.1.50.",
+                ),
+                "data": {"host": ADRESSE},
+            },
+            "usb_anschluss": {"title": ("GAT am USB", "GAT on USB"), "data": {"port": ("Anschluss", "Port")}},
+            "bestaetigen": {
+                "title": ("{name}", "{name}"),
+                "description": (
+                    "**{modell}** ({weg}) zu Home Assistant hinzufügen?",
+                    "Add **{modell}** ({weg}) to Home Assistant?",
+                ),
+            },
+            "reconfigure": {"title": ("Neue Adresse", "New address"), "data": {"host": ADRESSE}},
+        },
+        "progress": {"suchen": ("Ich suche ThinkKira-Geräte im WLAN. Das dauert bis zu 20 Sekunden.", "Searching for ThinkKira devices. This takes up to 20 seconds.")},
+        "error": {**VERBINDUNG, "adresse_ungueltig": ("Das ist keine Adresse aus dem Heimnetz.", "This is not an address in the home network.")},
+        "abort": {
+            **VERBINDUNG,
+            "already_configured": ("Das Gerät ist schon hinzugefügt.", "The device is already added."),
+            "already_in_progress": ("Das Gerät wird gerade eingerichtet.", "The device is already being set up."),
+            "reconfigure_successful": ("Die Adresse ist gespeichert.", "The address has been saved."),
+            "usb_nichts": ("Am USB steckt kein neues GAT. Stecke es an diesen Rechner und versuche es noch einmal.", "No new GAT is plugged in. Plug it into this computer and try again."),
+            "usb_nichts_zu_tun": ("Ein GAT am USB findet Home Assistant von selbst, hier ist nichts einzustellen.", "Home Assistant finds a GAT on USB by itself, there is nothing to change."),
+            "jarvis_alt": (
+                "Die Jarvis-Integration benutzt den USB-Anschluss. Aktualisiere sie zuerst auf Version 1.5.0 oder neuer, dann teilen sich beide den Anschluss.",
+                "The Jarvis integration uses the USB port. Update it to version 1.5.0 or newer first, then both can share the port.",
+            ),
+        },
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": ("ThinkKira-Gerät", "ThinkKira device"),
+                "data": {
+                    "details_minuten": ("Einzelheiten holen alle", "Fetch details every"),
+                    "nachrichten_mitlesen": ("Nachrichten empfangen", "Receive messages"),
+                },
+                "data_description": {
+                    "details_minuten": (
+                        "Standort und Schalter. Dabei wird kurz eine Verbindung geöffnet, eine WLAN-Verbindung der Meshtastic-App bricht dann kurz ab. Akku und Funkwerte kommen jede Minute.",
+                        "Location and switches. This briefly opens a connection, which interrupts a Wi-Fi connection of the Meshtastic app. Battery and radio values are read every minute.",
+                    ),
+                    "nachrichten_mitlesen": (
+                        "Home Assistant bleibt am Gerät verbunden und meldet neue Nachrichten.",
+                        "Home Assistant stays connected to the device and reports new messages.",
+                    ),
+                },
+            }
+        }
+    },
+    "entity": {
+        "binary_sensor": {
+            "verbunden": {"name": ("Verbunden", "Connected")},
+            "laedt": {"name": ("Lädt", "Charging")},
+            "gps_fix": {
+                "name": ("GPS-Empfang", "GPS fix"),
+                "state": {"on": ("Ja", "Yes"), "off": ("Nein", "No")},
+            },
+        },
+        "button": {
+            "suchen": {"name": ("Gerät suchen (piept und blinkt)", "Find device (beeps and blinks)")},
+            "suchen_blinken": {"name": ("Gerät suchen (blinkt)", "Find device (blinks)")},
+            "neustart": {"name": ("Neu starten", "Restart")},
+        },
+        "device_tracker": {"standort": {"name": ("Standort", "Location")}},
+        "event": {
+            "nachricht": {
+                "name": ("Empfangene Nachricht", "Received message"),
+                "state_attributes": {"event_type": {"state": {"empfangen": ("Empfangen", "Received")}}},
+            }
+        },
+        "notify": {"nachricht_an_alle": {"name": ("Nachricht an alle", "Message to everyone")}},
+        "select": {
+            "profil": {
+                "name": ("Energieprofil", "Power profile"),
+                "state": {
+                    "wandern": ("Wandern", "Hiking"),
+                    "basis": ("Basis", "Basic"),
+                    "automatik": ("Automatik", "Automatic"),
+                    "nachrichten": ("Nur Nachrichten", "Messages only"),
+                    "sparen": ("Maximal sparen", "Maximum saving"),
+                },
+            },
+            "modus": {"name": ("Funkmodus", "Radio mode"), "state": {"meshtastic": ("Meshtastic", "Meshtastic"), "kira": ("Kira", "Kira")}},
+            "sprache": {"name": ("Sprache", "Language"), "state": {"de": ("Deutsch", "German"), "en": ("Englisch", "English")}},
+            "anzeige_aus": {
+                "name": ("Anzeige aus nach", "Screen off after"),
+                "state": {
+                    "s15": ("15 Sekunden", "15 seconds"),
+                    "s30": ("30 Sekunden", "30 seconds"),
+                    "m1": ("1 Minute", "1 minute"),
+                    "m5": ("5 Minuten", "5 minutes"),
+                    "nie": ("Nie", "Never"),
+                },
+            },
+            "sos_taste": {
+                "name": ("SOS-Taste (lang drücken)", "SOS key (long press)"),
+                "state": {"aus": ("Aus", "Off"), "raute": ("Taste #", "Key #"), "stern": ("Taste *", "Key *"), "null": ("Taste 0", "Key 0")},
+            },
+        },
+        "sensor": {
+            "akku": {"name": ("Akku", "Battery")},
+            "spannung": {"name": ("Akkuspannung", "Battery voltage")},
+            "satelliten": {"name": ("Satelliten", "Satellites"), "unit_of_measurement": ("Satelliten", "satellites")},
+            "knoten": {"name": ("Geräte im Mesh", "Devices in the mesh"), "unit_of_measurement": ("Geräte", "devices")},
+            "gehoert": {"name": ("Zuletzt gehört", "Last heard")},
+            "auslastung": {"name": ("Kanalauslastung", "Channel utilization")},
+            "sendezeit": {"name": ("Sendezeit", "Airtime")},
+            "wlan_signal": {"name": ("WLAN-Signal", "Wi-Fi signal")},
+            "seit": {"name": ("Läuft seit", "Running since")},
+            "pakete_gut": {"name": ("Pakete empfangen", "Packets received"), "unit_of_measurement": ("Pakete", "packets")},
+            "pakete_fehler": {"name": ("Pakete fehlerhaft", "Packets with errors"), "unit_of_measurement": ("Pakete", "packets")},
+            "pakete_gesendet": {"name": ("Pakete gesendet", "Packets sent"), "unit_of_measurement": ("Pakete", "packets")},
+            "pakete_weiter": {"name": ("Pakete weitergeleitet", "Packets relayed"), "unit_of_measurement": ("Pakete", "packets")},
+            "speicher": {"name": ("Freier Speicher", "Free memory")},
+            "frequenz": {"name": ("Funkfrequenz", "Radio frequency")},
+            "neustarts": {"name": ("Neustarts", "Restarts"), "unit_of_measurement": ("Neustarts", "restarts")},
+            "startgrund": {"name": ("Grund des letzten Starts", "Reason for last start")},
+        },
+        "switch": {
+            "live": {"name": ("Live-Standort senden", "Send live location")},
+            "gps": {"name": ("GPS", "GPS")},
+            "led": {"name": ("LED", "LED")},
+            "wlan_ortung": {"name": ("Ortung über WLAN", "Location via Wi-Fi")},
+            "mqtt": {"name": ("MQTT", "MQTT")},
+            "toene": {"name": ("Töne", "Sounds")},
+            "led_hinweise": {"name": ("LED-Hinweise", "LED notifications")},
+        },
+        "update": {"firmware": {"name": ("Firmware", "Firmware")}},
+    },
+    "services": {
+        "send_message": {
+            "name": ("Nachricht senden", "Send message"),
+            "description": ("Schickt eine Nachricht über ein ThinkKira-Gerät ins Mesh.", "Sends a message to the mesh through a ThinkKira device."),
+            "fields": {
+                "device_id": {"name": ("Gerät", "Device"), "description": ("Dieses ThinkKira-Gerät sendet.", "The ThinkKira device that sends.")},
+                "message": {"name": ("Nachricht", "Message"), "description": ("Höchstens 200 Zeichen.", "At most 200 characters.")},
+                "to": {
+                    "name": ("Empfänger", "Recipient"),
+                    "description": (
+                        "Kennung wie !1a2b3c4d, beim GAT am USB auch der Name. Leer: an alle.",
+                        "ID such as !1a2b3c4d, or the name for a GAT on USB. Empty: to everyone.",
+                    ),
+                },
+                "channel": {"name": ("Kanal", "Channel"), "description": ("0 ist der erste Kanal.", "0 is the first channel.")},
+            },
+        }
+    },
+    "exceptions": {
+        k: {"message": v}
+        for k, v in {
+            **VERBINDUNG,
+            "update_modus": (
+                "Das Gerät steht im Update-Modus. Starte das Firmware-Update noch einmal.",
+                "The device is in update mode. Start the firmware update again.",
+            ),
+            "geraet_meldet": ("Das Gerät meldet: {meldung}", "The device reports: {meldung}"),
+            "geraet_unbekannt": ("Das ist kein verbundenes ThinkKira-Gerät.", "This is not a connected ThinkKira device."),
+            "empfaenger_unbekannt": (
+                "Der Empfänger „{empfaenger}“ ist nicht eindeutig bekannt. Nimm die Kennung, zum Beispiel !1a2b3c4d.",
+                "The recipient “{empfaenger}” is not known or not unique. Use the ID, for example !1a2b3c4d.",
+            ),
+            "nachricht_laenge": ("Die Nachricht muss 1 bis 200 Zeichen lang sein (Umlaute zählen doppelt).", "The message must be 1 to 200 characters long."),
+            "live_keine_adresse": (
+                "Im Gerät ist noch keine Adresse für den Live-Standort eingetragen. Das geht im ThinkKira-Programm unter Gerät → GPS.",
+                "No address for the live location is set on the device. You can set it in the ThinkKira program under Device → GPS.",
+            ),
+            "mqtt_kein_kanal": (
+                "MQTT ist noch nicht eingerichtet: Kein Kanal sendet oder holt etwas. Das geht im ThinkKira-Programm unter Gerät → MQTT.",
+                "MQTT is not set up yet: no channel sends or receives anything. You can set it up in the ThinkKira program under Device → MQTT.",
+            ),
+            "github": ("Die Firmware ließ sich nicht von GitHub laden. Hat Home Assistant Internet?", "The firmware could not be loaded from GitHub. Is Home Assistant online?"),
+            "update_loescht": (
+                "Dieses Update löscht den Speicher des Geräts. Bitte mit dem ThinkKira-Programm am USB-Kabel aufspielen.",
+                "This update erases the device. Please install it with the ThinkKira app over USB.",
+            ),
+            "update_keins": ("Das Gerät hat schon die neueste Firmware.", "The device already has the latest firmware."),
+            "update_wartet": (
+                "Das Gerät hat sich nach dem Update noch nicht mit einer neuen Version gemeldet. Sieh am Gerät nach und versuche es noch einmal.",
+                "The device has not reported a new version after the update yet. Check the device and try again.",
+            ),
+            "dfu_datei": ("Die Firmware-Datei ist beschädigt. Bitte noch einmal versuchen.", "The firmware file is damaged. Please try again."),
+            "dfu_belegt": ("Der USB-Anschluss wird gerade von etwas anderem in Home Assistant benutzt.", "The USB port is in use by something else in Home Assistant."),
+            "dfu_paket": ("Das Gerät hat Daten nicht bestätigt. Bitte das Update noch einmal starten.", "The device did not confirm data. Please start the update again."),
+            "dfu_abgebrochen": (
+                "Das Update ist abgebrochen. Prüfe das Kabel und starte es noch einmal.",
+                "The update was interrupted. Check the cable and start it again.",
+            ),
+            "dfu_kein_modus": (
+                "Das Gerät ist nicht in den Update-Modus gegangen. Zieh es ab, steck es wieder an und versuche es noch einmal.",
+                "The device did not enter update mode. Unplug it, plug it in again and retry.",
+            ),
+            "dfu_nicht_uebernommen": (
+                "Das Gerät hat die neue Firmware nicht übernommen und steht noch im Update-Modus. Starte das Update noch einmal.",
+                "The device did not accept the new firmware and is still in update mode. Start the update again.",
+            ),
+        }.items()
+    },
+}
+
+
+def sprache(x, n):
+    return x[n] if isinstance(x, tuple) else {k: sprache(v, n) for k, v in x.items()}
+
+
+ZIEL.mkdir(exist_ok=True)
+for n, name in enumerate(("de", "en")):
+    (ZIEL / f"{name}.json").write_text(json.dumps(sprache(TEXTE, n), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

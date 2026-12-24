@@ -1,1 +1,383 @@
-{"config":{"abort":{"kommt_bald":"Geräte hinzufügen geht ab Version 0.1.0. Bitte aktualisiere die Integration in HACS."}}}
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "ThinkKira-Gerät hinzufügen",
+        "description": "Wo ist das Gerät?",
+        "menu_options": {
+          "suchen": "Im WLAN suchen (M5, SX)",
+          "usb_anschluss": "Am USB-Anschluss (GAT)",
+          "adresse": "Adresse eintippen"
+        }
+      },
+      "nichts": {
+        "title": "Nichts Neues gefunden",
+        "description": "Im WLAN ist kein weiteres ThinkKira-Gerät. Prüfe, ob WLAN am Gerät an ist und ob es im selben Netz wie Home Assistant ist.",
+        "menu_options": {
+          "suchen": "Im WLAN suchen (M5, SX)",
+          "usb_anschluss": "Am USB-Anschluss (GAT)",
+          "adresse": "Adresse eintippen"
+        }
+      },
+      "auswahl": {
+        "title": "Gefundene Geräte",
+        "data": {
+          "host": "Gerät"
+        }
+      },
+      "adresse": {
+        "title": "Adresse eintippen",
+        "description": "Die WLAN-Adresse steht am Gerät und im ThinkKira-Programm, zum Beispiel 192.168.1.50.",
+        "data": {
+          "host": "Adresse"
+        }
+      },
+      "usb_anschluss": {
+        "title": "GAT am USB",
+        "data": {
+          "port": "Anschluss"
+        }
+      },
+      "bestaetigen": {
+        "title": "{name}",
+        "description": "**{modell}** ({weg}) zu Home Assistant hinzufügen?"
+      },
+      "reconfigure": {
+        "title": "Neue Adresse",
+        "data": {
+          "host": "Adresse"
+        }
+      }
+    },
+    "progress": {
+      "suchen": "Ich suche ThinkKira-Geräte im WLAN. Das dauert bis zu 20 Sekunden."
+    },
+    "error": {
+      "nicht_erreichbar": "Das Gerät ist nicht erreichbar. Ist es an und im selben Netz?",
+      "keine_antwort": "Das Gerät hat nicht geantwortet. Bitte noch einmal versuchen.",
+      "verbindung_verloren": "Die Verbindung zum Gerät ist abgebrochen. Bitte noch einmal versuchen.",
+      "usb_belegt": "Der USB-Anschluss wird gerade von einer anderen Integration oder einem Add-on benutzt.",
+      "nicht_angesteckt": "Das Gerät steckt gerade nicht am USB.",
+      "update_laeuft": "Auf dieses Gerät wird gerade eine Firmware aufgespielt.",
+      "anderes_geraet": "Unter dieser Adresse antwortet ein anderes ThinkKira-Gerät.",
+      "nicht_unterstuetzt": "Dort antwortet kein ThinkKira-Gerät.",
+      "adresse_ungueltig": "Das ist keine Adresse aus dem Heimnetz."
+    },
+    "abort": {
+      "nicht_erreichbar": "Das Gerät ist nicht erreichbar. Ist es an und im selben Netz?",
+      "keine_antwort": "Das Gerät hat nicht geantwortet. Bitte noch einmal versuchen.",
+      "verbindung_verloren": "Die Verbindung zum Gerät ist abgebrochen. Bitte noch einmal versuchen.",
+      "usb_belegt": "Der USB-Anschluss wird gerade von einer anderen Integration oder einem Add-on benutzt.",
+      "nicht_angesteckt": "Das Gerät steckt gerade nicht am USB.",
+      "update_laeuft": "Auf dieses Gerät wird gerade eine Firmware aufgespielt.",
+      "anderes_geraet": "Unter dieser Adresse antwortet ein anderes ThinkKira-Gerät.",
+      "nicht_unterstuetzt": "Dort antwortet kein ThinkKira-Gerät.",
+      "already_configured": "Das Gerät ist schon hinzugefügt.",
+      "already_in_progress": "Das Gerät wird gerade eingerichtet.",
+      "reconfigure_successful": "Die Adresse ist gespeichert.",
+      "usb_nichts": "Am USB steckt kein neues GAT. Stecke es an diesen Rechner und versuche es noch einmal.",
+      "usb_nichts_zu_tun": "Ein GAT am USB findet Home Assistant von selbst, hier ist nichts einzustellen.",
+      "jarvis_alt": "Die Jarvis-Integration benutzt den USB-Anschluss. Aktualisiere sie zuerst auf Version 1.5.0 oder neuer, dann teilen sich beide den Anschluss."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "ThinkKira-Gerät",
+        "data": {
+          "details_minuten": "Einzelheiten holen alle",
+          "nachrichten_mitlesen": "Nachrichten empfangen"
+        },
+        "data_description": {
+          "details_minuten": "Standort und Schalter. Dabei wird kurz eine Verbindung geöffnet, eine WLAN-Verbindung der Meshtastic-App bricht dann kurz ab. Akku und Funkwerte kommen jede Minute.",
+          "nachrichten_mitlesen": "Home Assistant bleibt am Gerät verbunden und meldet neue Nachrichten."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "verbunden": {
+        "name": "Verbunden"
+      },
+      "laedt": {
+        "name": "Lädt"
+      },
+      "gps_fix": {
+        "name": "GPS-Empfang",
+        "state": {
+          "on": "Ja",
+          "off": "Nein"
+        }
+      }
+    },
+    "button": {
+      "suchen": {
+        "name": "Gerät suchen (piept und blinkt)"
+      },
+      "suchen_blinken": {
+        "name": "Gerät suchen (blinkt)"
+      },
+      "neustart": {
+        "name": "Neu starten"
+      }
+    },
+    "device_tracker": {
+      "standort": {
+        "name": "Standort"
+      }
+    },
+    "event": {
+      "nachricht": {
+        "name": "Empfangene Nachricht",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "empfangen": "Empfangen"
+            }
+          }
+        }
+      }
+    },
+    "notify": {
+      "nachricht_an_alle": {
+        "name": "Nachricht an alle"
+      }
+    },
+    "select": {
+      "profil": {
+        "name": "Energieprofil",
+        "state": {
+          "wandern": "Wandern",
+          "basis": "Basis",
+          "automatik": "Automatik",
+          "nachrichten": "Nur Nachrichten",
+          "sparen": "Maximal sparen"
+        }
+      },
+      "modus": {
+        "name": "Funkmodus",
+        "state": {
+          "meshtastic": "Meshtastic",
+          "kira": "Kira"
+        }
+      },
+      "sprache": {
+        "name": "Sprache",
+        "state": {
+          "de": "Deutsch",
+          "en": "Englisch"
+        }
+      },
+      "anzeige_aus": {
+        "name": "Anzeige aus nach",
+        "state": {
+          "s15": "15 Sekunden",
+          "s30": "30 Sekunden",
+          "m1": "1 Minute",
+          "m5": "5 Minuten",
+          "nie": "Nie"
+        }
+      },
+      "sos_taste": {
+        "name": "SOS-Taste (lang drücken)",
+        "state": {
+          "aus": "Aus",
+          "raute": "Taste #",
+          "stern": "Taste *",
+          "null": "Taste 0"
+        }
+      }
+    },
+    "sensor": {
+      "akku": {
+        "name": "Akku"
+      },
+      "spannung": {
+        "name": "Akkuspannung"
+      },
+      "satelliten": {
+        "name": "Satelliten",
+        "unit_of_measurement": "Satelliten"
+      },
+      "knoten": {
+        "name": "Geräte im Mesh",
+        "unit_of_measurement": "Geräte"
+      },
+      "gehoert": {
+        "name": "Zuletzt gehört"
+      },
+      "auslastung": {
+        "name": "Kanalauslastung"
+      },
+      "sendezeit": {
+        "name": "Sendezeit"
+      },
+      "wlan_signal": {
+        "name": "WLAN-Signal"
+      },
+      "seit": {
+        "name": "Läuft seit"
+      },
+      "pakete_gut": {
+        "name": "Pakete empfangen",
+        "unit_of_measurement": "Pakete"
+      },
+      "pakete_fehler": {
+        "name": "Pakete fehlerhaft",
+        "unit_of_measurement": "Pakete"
+      },
+      "pakete_gesendet": {
+        "name": "Pakete gesendet",
+        "unit_of_measurement": "Pakete"
+      },
+      "pakete_weiter": {
+        "name": "Pakete weitergeleitet",
+        "unit_of_measurement": "Pakete"
+      },
+      "speicher": {
+        "name": "Freier Speicher"
+      },
+      "frequenz": {
+        "name": "Funkfrequenz"
+      },
+      "neustarts": {
+        "name": "Neustarts",
+        "unit_of_measurement": "Neustarts"
+      },
+      "startgrund": {
+        "name": "Grund des letzten Starts"
+      }
+    },
+    "switch": {
+      "live": {
+        "name": "Live-Standort senden"
+      },
+      "gps": {
+        "name": "GPS"
+      },
+      "led": {
+        "name": "LED"
+      },
+      "wlan_ortung": {
+        "name": "Ortung über WLAN"
+      },
+      "mqtt": {
+        "name": "MQTT"
+      },
+      "toene": {
+        "name": "Töne"
+      },
+      "led_hinweise": {
+        "name": "LED-Hinweise"
+      }
+    },
+    "update": {
+      "firmware": {
+        "name": "Firmware"
+      }
+    }
+  },
+  "services": {
+    "send_message": {
+      "name": "Nachricht senden",
+      "description": "Schickt eine Nachricht über ein ThinkKira-Gerät ins Mesh.",
+      "fields": {
+        "device_id": {
+          "name": "Gerät",
+          "description": "Dieses ThinkKira-Gerät sendet."
+        },
+        "message": {
+          "name": "Nachricht",
+          "description": "Höchstens 200 Zeichen."
+        },
+        "to": {
+          "name": "Empfänger",
+          "description": "Kennung wie !1a2b3c4d, beim GAT am USB auch der Name. Leer: an alle."
+        },
+        "channel": {
+          "name": "Kanal",
+          "description": "0 ist der erste Kanal."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "nicht_erreichbar": {
+      "message": "Das Gerät ist nicht erreichbar. Ist es an und im selben Netz?"
+    },
+    "keine_antwort": {
+      "message": "Das Gerät hat nicht geantwortet. Bitte noch einmal versuchen."
+    },
+    "verbindung_verloren": {
+      "message": "Die Verbindung zum Gerät ist abgebrochen. Bitte noch einmal versuchen."
+    },
+    "usb_belegt": {
+      "message": "Der USB-Anschluss wird gerade von einer anderen Integration oder einem Add-on benutzt."
+    },
+    "nicht_angesteckt": {
+      "message": "Das Gerät steckt gerade nicht am USB."
+    },
+    "update_laeuft": {
+      "message": "Auf dieses Gerät wird gerade eine Firmware aufgespielt."
+    },
+    "anderes_geraet": {
+      "message": "Unter dieser Adresse antwortet ein anderes ThinkKira-Gerät."
+    },
+    "nicht_unterstuetzt": {
+      "message": "Dort antwortet kein ThinkKira-Gerät."
+    },
+    "update_modus": {
+      "message": "Das Gerät steht im Update-Modus. Starte das Firmware-Update noch einmal."
+    },
+    "geraet_meldet": {
+      "message": "Das Gerät meldet: {meldung}"
+    },
+    "geraet_unbekannt": {
+      "message": "Das ist kein verbundenes ThinkKira-Gerät."
+    },
+    "empfaenger_unbekannt": {
+      "message": "Der Empfänger „{empfaenger}“ ist nicht eindeutig bekannt. Nimm die Kennung, zum Beispiel !1a2b3c4d."
+    },
+    "nachricht_laenge": {
+      "message": "Die Nachricht muss 1 bis 200 Zeichen lang sein (Umlaute zählen doppelt)."
+    },
+    "live_keine_adresse": {
+      "message": "Im Gerät ist noch keine Adresse für den Live-Standort eingetragen. Das geht im ThinkKira-Programm unter Gerät → GPS."
+    },
+    "mqtt_kein_kanal": {
+      "message": "MQTT ist noch nicht eingerichtet: Kein Kanal sendet oder holt etwas. Das geht im ThinkKira-Programm unter Gerät → MQTT."
+    },
+    "github": {
+      "message": "Die Firmware ließ sich nicht von GitHub laden. Hat Home Assistant Internet?"
+    },
+    "update_loescht": {
+      "message": "Dieses Update löscht den Speicher des Geräts. Bitte mit dem ThinkKira-Programm am USB-Kabel aufspielen."
+    },
+    "update_keins": {
+      "message": "Das Gerät hat schon die neueste Firmware."
+    },
+    "update_wartet": {
+      "message": "Das Gerät hat sich nach dem Update noch nicht mit einer neuen Version gemeldet. Sieh am Gerät nach und versuche es noch einmal."
+    },
+    "dfu_datei": {
+      "message": "Die Firmware-Datei ist beschädigt. Bitte noch einmal versuchen."
+    },
+    "dfu_belegt": {
+      "message": "Der USB-Anschluss wird gerade von etwas anderem in Home Assistant benutzt."
+    },
+    "dfu_paket": {
+      "message": "Das Gerät hat Daten nicht bestätigt. Bitte das Update noch einmal starten."
+    },
+    "dfu_abgebrochen": {
+      "message": "Das Update ist abgebrochen. Prüfe das Kabel und starte es noch einmal."
+    },
+    "dfu_kein_modus": {
+      "message": "Das Gerät ist nicht in den Update-Modus gegangen. Zieh es ab, steck es wieder an und versuche es noch einmal."
+    },
+    "dfu_nicht_uebernommen": {
+      "message": "Das Gerät hat die neue Firmware nicht übernommen und steht noch im Update-Modus. Starte das Update noch einmal."
+    }
+  }
+}

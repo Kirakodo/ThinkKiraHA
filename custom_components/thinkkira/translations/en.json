@@ -1,1 +1,383 @@
-{"config":{"abort":{"kommt_bald":"Adding devices works from version 0.1.0. Please update the integration in HACS."}}}
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Add a ThinkKira device",
+        "description": "Where is the device?",
+        "menu_options": {
+          "suchen": "Search the Wi-Fi network (M5, SX)",
+          "usb_anschluss": "On a USB port (GAT)",
+          "adresse": "Enter an address"
+        }
+      },
+      "nichts": {
+        "title": "Nothing new found",
+        "description": "There is no other ThinkKira device on the network. Check that Wi-Fi is on and the device is in the same network as Home Assistant.",
+        "menu_options": {
+          "suchen": "Search the Wi-Fi network (M5, SX)",
+          "usb_anschluss": "On a USB port (GAT)",
+          "adresse": "Enter an address"
+        }
+      },
+      "auswahl": {
+        "title": "Devices found",
+        "data": {
+          "host": "Device"
+        }
+      },
+      "adresse": {
+        "title": "Enter an address",
+        "description": "The Wi-Fi address is shown on the device and in the ThinkKira program, for example 192.168.1.50.",
+        "data": {
+          "host": "Address"
+        }
+      },
+      "usb_anschluss": {
+        "title": "GAT on USB",
+        "data": {
+          "port": "Port"
+        }
+      },
+      "bestaetigen": {
+        "title": "{name}",
+        "description": "Add **{modell}** ({weg}) to Home Assistant?"
+      },
+      "reconfigure": {
+        "title": "New address",
+        "data": {
+          "host": "Address"
+        }
+      }
+    },
+    "progress": {
+      "suchen": "Searching for ThinkKira devices. This takes up to 20 seconds."
+    },
+    "error": {
+      "nicht_erreichbar": "The device cannot be reached. Is it on and in the same network?",
+      "keine_antwort": "The device did not answer. Please try again.",
+      "verbindung_verloren": "The connection to the device was lost. Please try again.",
+      "usb_belegt": "The USB port is in use by another integration or add-on.",
+      "nicht_angesteckt": "The device is not plugged in.",
+      "update_laeuft": "Firmware is being installed on this device.",
+      "anderes_geraet": "A different ThinkKira device answers at this address.",
+      "nicht_unterstuetzt": "No ThinkKira device answers there.",
+      "adresse_ungueltig": "This is not an address in the home network."
+    },
+    "abort": {
+      "nicht_erreichbar": "The device cannot be reached. Is it on and in the same network?",
+      "keine_antwort": "The device did not answer. Please try again.",
+      "verbindung_verloren": "The connection to the device was lost. Please try again.",
+      "usb_belegt": "The USB port is in use by another integration or add-on.",
+      "nicht_angesteckt": "The device is not plugged in.",
+      "update_laeuft": "Firmware is being installed on this device.",
+      "anderes_geraet": "A different ThinkKira device answers at this address.",
+      "nicht_unterstuetzt": "No ThinkKira device answers there.",
+      "already_configured": "The device is already added.",
+      "already_in_progress": "The device is already being set up.",
+      "reconfigure_successful": "The address has been saved.",
+      "usb_nichts": "No new GAT is plugged in. Plug it into this computer and try again.",
+      "usb_nichts_zu_tun": "Home Assistant finds a GAT on USB by itself, there is nothing to change.",
+      "jarvis_alt": "The Jarvis integration uses the USB port. Update it to version 1.5.0 or newer first, then both can share the port."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "ThinkKira device",
+        "data": {
+          "details_minuten": "Fetch details every",
+          "nachrichten_mitlesen": "Receive messages"
+        },
+        "data_description": {
+          "details_minuten": "Location and switches. This briefly opens a connection, which interrupts a Wi-Fi connection of the Meshtastic app. Battery and radio values are read every minute.",
+          "nachrichten_mitlesen": "Home Assistant stays connected to the device and reports new messages."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "verbunden": {
+        "name": "Connected"
+      },
+      "laedt": {
+        "name": "Charging"
+      },
+      "gps_fix": {
+        "name": "GPS fix",
+        "state": {
+          "on": "Yes",
+          "off": "No"
+        }
+      }
+    },
+    "button": {
+      "suchen": {
+        "name": "Find device (beeps and blinks)"
+      },
+      "suchen_blinken": {
+        "name": "Find device (blinks)"
+      },
+      "neustart": {
+        "name": "Restart"
+      }
+    },
+    "device_tracker": {
+      "standort": {
+        "name": "Location"
+      }
+    },
+    "event": {
+      "nachricht": {
+        "name": "Received message",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "empfangen": "Received"
+            }
+          }
+        }
+      }
+    },
+    "notify": {
+      "nachricht_an_alle": {
+        "name": "Message to everyone"
+      }
+    },
+    "select": {
+      "profil": {
+        "name": "Power profile",
+        "state": {
+          "wandern": "Hiking",
+          "basis": "Basic",
+          "automatik": "Automatic",
+          "nachrichten": "Messages only",
+          "sparen": "Maximum saving"
+        }
+      },
+      "modus": {
+        "name": "Radio mode",
+        "state": {
+          "meshtastic": "Meshtastic",
+          "kira": "Kira"
+        }
+      },
+      "sprache": {
+        "name": "Language",
+        "state": {
+          "de": "German",
+          "en": "English"
+        }
+      },
+      "anzeige_aus": {
+        "name": "Screen off after",
+        "state": {
+          "s15": "15 seconds",
+          "s30": "30 seconds",
+          "m1": "1 minute",
+          "m5": "5 minutes",
+          "nie": "Never"
+        }
+      },
+      "sos_taste": {
+        "name": "SOS key (long press)",
+        "state": {
+          "aus": "Off",
+          "raute": "Key #",
+          "stern": "Key *",
+          "null": "Key 0"
+        }
+      }
+    },
+    "sensor": {
+      "akku": {
+        "name": "Battery"
+      },
+      "spannung": {
+        "name": "Battery voltage"
+      },
+      "satelliten": {
+        "name": "Satellites",
+        "unit_of_measurement": "satellites"
+      },
+      "knoten": {
+        "name": "Devices in the mesh",
+        "unit_of_measurement": "devices"
+      },
+      "gehoert": {
+        "name": "Last heard"
+      },
+      "auslastung": {
+        "name": "Channel utilization"
+      },
+      "sendezeit": {
+        "name": "Airtime"
+      },
+      "wlan_signal": {
+        "name": "Wi-Fi signal"
+      },
+      "seit": {
+        "name": "Running since"
+      },
+      "pakete_gut": {
+        "name": "Packets received",
+        "unit_of_measurement": "packets"
+      },
+      "pakete_fehler": {
+        "name": "Packets with errors",
+        "unit_of_measurement": "packets"
+      },
+      "pakete_gesendet": {
+        "name": "Packets sent",
+        "unit_of_measurement": "packets"
+      },
+      "pakete_weiter": {
+        "name": "Packets relayed",
+        "unit_of_measurement": "packets"
+      },
+      "speicher": {
+        "name": "Free memory"
+      },
+      "frequenz": {
+        "name": "Radio frequency"
+      },
+      "neustarts": {
+        "name": "Restarts",
+        "unit_of_measurement": "restarts"
+      },
+      "startgrund": {
+        "name": "Reason for last start"
+      }
+    },
+    "switch": {
+      "live": {
+        "name": "Send live location"
+      },
+      "gps": {
+        "name": "GPS"
+      },
+      "led": {
+        "name": "LED"
+      },
+      "wlan_ortung": {
+        "name": "Location via Wi-Fi"
+      },
+      "mqtt": {
+        "name": "MQTT"
+      },
+      "toene": {
+        "name": "Sounds"
+      },
+      "led_hinweise": {
+        "name": "LED notifications"
+      }
+    },
+    "update": {
+      "firmware": {
+        "name": "Firmware"
+      }
+    }
+  },
+  "services": {
+    "send_message": {
+      "name": "Send message",
+      "description": "Sends a message to the mesh through a ThinkKira device.",
+      "fields": {
+        "device_id": {
+          "name": "Device",
+          "description": "The ThinkKira device that sends."
+        },
+        "message": {
+          "name": "Message",
+          "description": "At most 200 characters."
+        },
+        "to": {
+          "name": "Recipient",
+          "description": "ID such as !1a2b3c4d, or the name for a GAT on USB. Empty: to everyone."
+        },
+        "channel": {
+          "name": "Channel",
+          "description": "0 is the first channel."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "nicht_erreichbar": {
+      "message": "The device cannot be reached. Is it on and in the same network?"
+    },
+    "keine_antwort": {
+      "message": "The device did not answer. Please try again."
+    },
+    "verbindung_verloren": {
+      "message": "The connection to the device was lost. Please try again."
+    },
+    "usb_belegt": {
+      "message": "The USB port is in use by another integration or add-on."
+    },
+    "nicht_angesteckt": {
+      "message": "The device is not plugged in."
+    },
+    "update_laeuft": {
+      "message": "Firmware is being installed on this device."
+    },
+    "anderes_geraet": {
+      "message": "A different ThinkKira device answers at this address."
+    },
+    "nicht_unterstuetzt": {
+      "message": "No ThinkKira device answers there."
+    },
+    "update_modus": {
+      "message": "The device is in update mode. Start the firmware update again."
+    },
+    "geraet_meldet": {
+      "message": "The device reports: {meldung}"
+    },
+    "geraet_unbekannt": {
+      "message": "This is not a connected ThinkKira device."
+    },
+    "empfaenger_unbekannt": {
+      "message": "The recipient “{empfaenger}” is not known or not unique. Use the ID, for example !1a2b3c4d."
+    },
+    "nachricht_laenge": {
+      "message": "The message must be 1 to 200 characters long."
+    },
+    "live_keine_adresse": {
+      "message": "No address for the live location is set on the device. You can set it in the ThinkKira program under Device → GPS."
+    },
+    "mqtt_kein_kanal": {
+      "message": "MQTT is not set up yet: no channel sends or receives anything. You can set it up in the ThinkKira program under Device → MQTT."
+    },
+    "github": {
+      "message": "The firmware could not be loaded from GitHub. Is Home Assistant online?"
+    },
+    "update_loescht": {
+      "message": "This update erases the device. Please install it with the ThinkKira app over USB."
+    },
+    "update_keins": {
+      "message": "The device already has the latest firmware."
+    },
+    "update_wartet": {
+      "message": "The device has not reported a new version after the update yet. Check the device and try again."
+    },
+    "dfu_datei": {
+      "message": "The firmware file is damaged. Please try again."
+    },
+    "dfu_belegt": {
+      "message": "The USB port is in use by something else in Home Assistant."
+    },
+    "dfu_paket": {
+      "message": "The device did not confirm data. Please start the update again."
+    },
+    "dfu_abgebrochen": {
+      "message": "The update was interrupted. Check the cable and start it again."
+    },
+    "dfu_kein_modus": {
+      "message": "The device did not enter update mode. Unplug it, plug it in again and retry."
+    },
+    "dfu_nicht_uebernommen": {
+      "message": "The device did not accept the new firmware and is still in update mode. Start the update again."
+    }
+  }
+}
