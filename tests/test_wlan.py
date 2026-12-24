@@ -62,7 +62,7 @@ async def test_entdeckt_mit_vollem_namen_und_nur_einmal(hass, m5, m5b, sx) -> No
         await hass.config_entries.flow.async_configure(f["flow_id"], {})
     await hass.async_block_till_done()
     assert {e.title for e in hass.config_entries.async_entries(DOMAIN)} == {"M5 Rucksack", "M5 Auto", "SX Dach"}
-    assert len(dr.async_get(hass).devices) == 3
+    assert len(list(dr.async_get(hass).devices)) == 3
 
 
 async def test_werte(hass, m5) -> None:
@@ -143,7 +143,7 @@ async def test_mqtt_ohne_kanal(hass, m5) -> None:
 async def test_nachrichten(hass, m5) -> None:
     e = await hinzu(hass, m5)
     await druecken(hass, e, "notify", "nachricht_an_alle", "send_message", message="Hallo Mesh")
-    geraet = next(iter(dr.async_get(hass).devices.values()))
+    geraet = dr.async_entries_for_config_entry(dr.async_get(hass), e.entry_id)[0]
     await hass.services.async_call(DOMAIN, "send_message", {"device_id": geraet.id, "message": "Nur du", "to": "!1a2b3c4d", "channel": 2}, blocking=True)
     assert m5.texte == [(proto.AN_ALLE, 0, "Hallo Mesh"), (0x1A2B3C4D, 2, "Nur du")]
     for d in ({"message": "x" * 201}, {"message": "ok", "to": "Niemand"}):

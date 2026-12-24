@@ -14,17 +14,17 @@
 
 ## Testversion
 
-Diese Integration ist neu und bisher nur mit nachgebauten Geräten getestet. Fehler bitte als
+Diese Integration ist neu und bisher nur mit nachgebauten Geräten getestet (Home Assistant 2026.12). Fehler bitte als
 [Issue](https://github.com/Kirakodo/ThinkKiraHA/issues) melden.
 
 ## Installation
 
-Du brauchst [HACS](https://hacs.xyz) und Home Assistant ab 2026.2. Das Logo zeigt Home Assistant ab 2026.3.
+Du brauchst Home Assistant ab 2026.11. Der Marketplace (früher HACS) ist dort schon eingebaut.
 
-1. HACS öffnen, oben rechts auf ⋮ und **Benutzerdefinierte Repositories**.
+1. Im Marketplace **Über einen GitHub-Link hinzufügen** öffnen.
 2. `https://github.com/Kirakodo/ThinkKiraHA` eintragen, Typ **Integration**, **Hinzufügen**.
 3. **ThinkKira** öffnen und **Herunterladen**.
-4. Home Assistant neu starten.
+4. Home Assistant neu starten. Erst danach zeigt es auch das Logo.
 
 ## Geräte hinzufügen
 

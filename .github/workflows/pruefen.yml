@@ -25,19 +25,17 @@ jobs:
           category: integration
 
   tests:
+    name: Tests
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {name: "Home Assistant 2026.2", python: "3.13", paket: "pytest-homeassistant-custom-component==0.13.316"}
-          - {name: "Home Assistant neueste", python: "3.14", paket: "pytest-homeassistant-custom-component"}
-    name: Tests (${{ matrix.name }})
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: ${{ matrix.python }}
-      - run: pip install "${{ matrix.paket }}" "pyserial>=3.5" ruff
+          python-version: "3.14"
+      - run: pip install pytest-homeassistant-custom-component pyserial ruff
+      - name: Bluetooth-Paket passend zu Home Assistant
+        run: |
+          C=$(python -c "import importlib.resources as r; print(r.files('homeassistant') / 'package_constraints.txt')")
+          pip install "$(grep '^habluetooth==' "$C")"
       - run: ruff check .
       - run: python -m pytest -q --show-capture=no -p no:logging

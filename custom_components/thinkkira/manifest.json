@@ -9,7 +9,6 @@
   "integration_type": "device",
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/Kirakodo/ThinkKiraHA/issues",
-  "requirements": ["pyserial>=3.5"],
   "usb": [
     {"vid": "239A", "pid": "8029"},
     {"vid": "239A", "pid": "802A"}
