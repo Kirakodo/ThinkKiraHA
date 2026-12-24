@@ -114,10 +114,10 @@
     },
     "button": {
       "suchen": {
-        "name": "Find device (beeps and blinks)"
+        "name": "Find device"
       },
       "suchen_blinken": {
-        "name": "Find device (blinks)"
+        "name": "Find device"
       },
       "neustart": {
         "name": "Restart"

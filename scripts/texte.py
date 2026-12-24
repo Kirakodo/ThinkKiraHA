@@ -104,8 +104,8 @@ TEXTE = {
             },
         },
         "button": {
-            "suchen": {"name": ("Gerät suchen (piept und blinkt)", "Find device (beeps and blinks)")},
-            "suchen_blinken": {"name": ("Gerät suchen (blinkt)", "Find device (blinks)")},
+            "suchen": {"name": ("Gerät suchen", "Find device")},
+            "suchen_blinken": {"name": ("Gerät suchen", "Find device")},
             "neustart": {"name": ("Neu starten", "Restart")},
         },
         "device_tracker": {"standort": {"name": ("Standort", "Location")}},

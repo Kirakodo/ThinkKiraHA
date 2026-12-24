@@ -114,10 +114,10 @@
     },
     "button": {
       "suchen": {
-        "name": "Gerät suchen (piept und blinkt)"
+        "name": "Gerät suchen"
       },
       "suchen_blinken": {
-        "name": "Gerät suchen (blinkt)"
+        "name": "Gerät suchen"
       },
       "neustart": {
         "name": "Neu starten"

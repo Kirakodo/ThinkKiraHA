@@ -12,6 +12,11 @@
 <a href="#changelog">Changelog</a>
 </p>
 
+<p align="center">
+<img src="docs/bilder/geraete.png" alt="Alle ThinkKira-Geräte in Home Assistant" width="49%">
+<img src="docs/bilder/geraet.png" alt="Ein M5 mit Werten und Schaltern" width="49%">
+</p>
+
 ## Testversion
 
 Diese Integration ist neu und bisher nur mit nachgebauten Geräten getestet (Home Assistant 2026.12). Fehler bitte als
