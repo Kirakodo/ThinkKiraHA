@@ -23,7 +23,7 @@
 ## Testversion
 
 Diese Integration ist neu. Mit echten Geräten bestätigt: M5, SX und GAT hinzufügen, Werte des GAT, GAT gleichzeitig mit Jarvis.
-Alles andere ist bisher nur mit nachgebauten Geräten getestet (Home Assistant 2026.12). Fehler bitte als
+Alles andere, auch die Übergabe an Jarvis und Updates über das Kabel, ist bisher nur mit nachgebauten Geräten getestet (Home Assistant 2026.12). Fehler bitte als
 [Issue](https://github.com/Kirakodo/ThinkKiraHA/issues) melden.
 
 ## Installation
@@ -80,7 +80,7 @@ Programm, App und Home Assistant benutzen das GAT gleichzeitig. Das Firmware-Upd
 
 ## Jarvis
 
-ThinkKira ist für M5, SX und GAT zuständig und gibt sie an [Jarvis](https://github.com/Kirakodo/Jarvis_AMP) weiter, wenn beide installiert sind. Jarvis braucht dafür die Integration ab Version JVERSION. Programme und Apps, die schon mit Jarvis gekoppelt sind, laufen ohne neuen Code weiter.
+ThinkKira ist für M5, SX und GAT zuständig und gibt sie an [Jarvis](https://github.com/Kirakodo/Jarvis_AMP) weiter, wenn beide installiert sind. Jarvis braucht dafür die Integration ab Version 1.6.0. Programme und Apps, die schon mit Jarvis gekoppelt sind, laufen ohne neuen Code weiter.
 
 Mit Jarvis 1.5.0 bleibt alles wie bisher: Jarvis hält den USB-Anschluss, ThinkKira benutzt ihn mit. Ältere Versionen können ihn nicht teilen.
 

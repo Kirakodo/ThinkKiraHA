@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from unittest.mock import patch
 
 from homeassistant.config_entries import ConfigEntryState
@@ -35,7 +36,7 @@ def umgebung(hass):
         patch("custom_components.thinkkira.coordinator.wlan_suchen", return_value={}),
         patch("custom_components.thinkkira.bruecke.usb_suchen", return_value=[]),
         patch("custom_components.thinkkira.bruecke.Bruecke._mdns"),
-        patch("custom_components.thinkkira.bruecke.PORT", 18287),
+        patch("custom_components.thinkkira.bruecke.PORT", 18000 + os.getpid() % 2000),
     ):
         yield
 

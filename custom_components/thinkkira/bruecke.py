@@ -177,8 +177,8 @@ class Bruecke:
                     await c.geraet.schliessen()
             self._daten["stand"] = time.time()
             await self._store.async_save(self._daten)
-            if jarvis_alle(self.hass):  # dort weiter ohne neues Koppeln
-                await Store[dict[str, Any]](self.hass, 1, f"jarvis_thinkkira_{self.id}", private=True).async_save(
+            for nr in self._jarvis_nummern():  # dort weiter ohne neues Koppeln
+                await Store[dict[str, Any]](self.hass, 1, f"jarvis_thinkkira_{nr}", private=True).async_save(
                     {"kunden": self._daten["kunden"], "usb": self._daten["usb"]}
                 )
             self.hass.data.pop(SCHLUESSEL, None)
@@ -187,6 +187,9 @@ class Bruecke:
                     with contextlib.suppress(Exception):
                         await j.thinkkira_uebernehmen()
         self._gewechselt()
+
+    def _jarvis_nummern(self) -> list[str]:
+        return [j.id for j in jarvis_alle(self.hass) if getattr(j, "id", "")]
 
     async def _kopplungen_holen(self) -> None:
         """Programme, die mit Jarvis gekoppelt sind, laufen ohne neuen Code weiter: gleiche Nummer, gleiche Schlüssel."""
@@ -204,7 +207,7 @@ class Bruecke:
             d["id"] = alt[0][1] if alt else f"homeassistant-{secrets.token_hex(4)}"
         self.id = d["id"]
         for _t, nr, x in alt:
-            if nr != self.id:
+            if nr not in {self.id, *self._jarvis_nummern()}:
                 continue
             da = {k["id"] for k in d["kunden"]}
             # stand: Was danach dazukam, hat Jarvis gekoppelt, während ThinkKira weg war. Älteres kann hier entfernt worden sein.

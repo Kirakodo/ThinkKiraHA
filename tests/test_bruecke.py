@@ -6,6 +6,7 @@ import asyncio
 import base64
 import hashlib
 import json
+import os
 from pathlib import Path
 from unittest.mock import patch
 
@@ -20,7 +21,7 @@ from custom_components.thinkkira.proto import Nachricht
 from .test_usb import Jarvis, hinzu, ota, stand, warten
 from .test_wlan import hinzu as hinzufuegen
 
-URL = "http://127.0.0.1:18287/tk/"
+URL = f"http://127.0.0.1:{18000 + os.getpid() % 2000}/tk/"
 
 
 async def ruf(pfad: str, daten: dict | None = None, token: str = "") -> tuple[int, dict]:
