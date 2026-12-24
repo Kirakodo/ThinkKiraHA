@@ -104,6 +104,10 @@ data:
 
 ## Changelog
 
+### 0.3.1
+
+- Oberfläche: Auf der Karte erschien beim SX „unbekannter Befehl“, das ist behoben
+
 ### 0.3.0
 
 - GAT am USB auch im ThinkKira-Programm und in der App, ohne Jarvis: koppeln mit Code, Firmware-Update über das Kabel
