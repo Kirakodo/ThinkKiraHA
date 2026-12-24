@@ -33,10 +33,10 @@ jobs:
         with:
           python-version: "3.14"
       - run: pip install pytest-homeassistant-custom-component pyserial ruff
-      - name: Bluetooth-Paket passend zu Home Assistant
+      - name: Bluetooth und Oberfläche passend zu Home Assistant
         run: |
           C=$(python -c "import importlib.resources as r; print(r.files('homeassistant') / 'package_constraints.txt')")
-          pip install "$(grep '^habluetooth==' "$C")"
+          pip install $(grep -E '^(habluetooth|home-assistant-frontend)==' "$C")
       - name: Nachgebaute Geräte dürfen Port 80 benutzen
         run: sudo sysctl -w net.ipv4.ip_unprivileged_port_start=80
       - run: ruff check .
