@@ -20,7 +20,8 @@
 
 ## Testversion
 
-Diese Integration ist neu und bisher nur mit nachgebauten Geräten getestet (Home Assistant 2026.12). Fehler bitte als
+Diese Integration ist neu. Das Hinzufügen von M5 und SX klappt mit echten Geräten, alles andere ist bisher nur mit nachgebauten
+Geräten getestet (Home Assistant 2026.12). Fehler bitte als
 [Issue](https://github.com/Kirakodo/ThinkKiraHA/issues) melden.
 
 ## Installation
