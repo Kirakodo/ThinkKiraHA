@@ -101,6 +101,7 @@ class Bruecke:
         self._sitz: dict[str, _Sitzung] = {}
         self._oeffnet = asyncio.Lock()
         self._wechsel = asyncio.Lock()
+        self._start = asyncio.Lock()
         self._runner: web.AppRunner | None = None
         self._info: Any = None
         self._task: asyncio.Task[None] | None = None
@@ -109,14 +110,15 @@ class Bruecke:
     # ----- Zuständigkeit
     async def starten(self) -> None:
         """Beim Laden des ersten Geräts. Jarvis ist dann schon da (after_dependencies)."""
-        if self._task and not self._task.done():
-            return
-        if not self._daten:
-            self._daten = {"id": "", "kunden": [], "usb": {}, "stand": 0.0, **(await self._store.async_load() or {})}
-            self.id = self._daten["id"]
-        if not any(not hasattr(j, "thinkkira_abgeben") for j in jarvis_alle(self.hass)):
-            await self._uebernehmen()
-        self._task = self.hass.async_create_background_task(self._lauf(), "thinkkira brücke")
+        async with self._start:  # Home Assistant lädt alle Geräte gleichzeitig
+            if self._task and not self._task.done():
+                return
+            if not self._daten:
+                self._daten = {"id": "", "kunden": [], "usb": {}, "stand": 0.0, **(await self._store.async_load() or {})}
+                self.id = self._daten["id"]
+            if not any(not hasattr(j, "thinkkira_abgeben") for j in jarvis_alle(self.hass)):
+                await self._uebernehmen()
+            self._task = self.hass.async_create_background_task(self._lauf(), "thinkkira brücke")
 
     async def beenden(self) -> None:
         task, self._task = self._task, None
@@ -175,6 +177,10 @@ class Bruecke:
                     await c.geraet.schliessen()
             self._daten["stand"] = time.time()
             await self._store.async_save(self._daten)
+            if jarvis_alle(self.hass):  # dort weiter ohne neues Koppeln
+                await Store[dict[str, Any]](self.hass, 1, f"jarvis_thinkkira_{self.id}", private=True).async_save(
+                    {"kunden": self._daten["kunden"], "usb": self._daten["usb"]}
+                )
             self.hass.data.pop(SCHLUESSEL, None)
             for j in jarvis_alle(self.hass):
                 if hasattr(j, "thinkkira_uebernehmen"):

@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import hashlib
 import json
 from pathlib import Path
+from unittest.mock import patch
 
 import aiohttp
 import pytest
@@ -156,6 +158,13 @@ async def test_uebernahme_von_jarvis(hass, gat, kopplung) -> None:
     assert (s["geraete"][0]["id"], s["geraete"][0]["port"], s["kunden"][0]["name"]) == (e.unique_id, gat.port, "Handy")
     await b.beenden()
     assert j.schritte == ["abgegeben", "übernommen"]
+
+
+async def test_mehrere_geraete_starten_nur_eine(hass) -> None:
+    b = bruecke(hass)
+    with patch.object(b, "_lauf", side_effect=asyncio.Event().wait) as lauf:
+        await asyncio.gather(*(b.starten() for _ in range(4)))
+    assert lauf.call_count == 1
 
 
 async def test_altes_jarvis_behaelt_alles(hass, gat) -> None:
