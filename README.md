@@ -44,7 +44,7 @@ Fehlt ein Gerät: **Integration hinzufügen → ThinkKira**, dann im WLAN suchen
 
 ## Oberfläche
 
-Nach dem Hinzufügen steht **ThinkKira** links im Menü von Home Assistant. Dort ist das ganze [ThinkKira-Programm](https://github.com/Kirakodo/ThinkKira) für alle eingerichteten Geräte: Karte, Einstellungen, Konsole, Designer und Firmware.
+Nach dem Hinzufügen steht **ThinkKira** links im Menü von Home Assistant. Dort ist das ganze [ThinkKira-Programm](https://github.com/Kirakodo/ThinkKira) für alle eingerichteten Geräte: Karte, Einstellungen, Konsole, Designer und Firmware. Unter **Gerät** → **Alle Geräte** änderst du eine Einstellung für alle Geräte zusammen.
 
 <p align="center"><img src="docs/bilder/oberflaeche.png" alt="ThinkKira-Oberfläche in Home Assistant" width="80%"></p>
 
@@ -103,6 +103,10 @@ data:
 - Bei einem Update, das den Speicher löscht, wird nicht automatisch installiert. Dafür das [ThinkKira-Programm](https://github.com/Kirakodo/ThinkKira) benutzen.
 
 ## Changelog
+
+### 0.3.2
+
+- Oberfläche: neuer Knopf **Alle Geräte** unter Gerät. Eine Einstellung (z. B. die Live-Adresse) einmal ändern und an alle Geräte senden, die sie haben
 
 ### 0.3.1
 
