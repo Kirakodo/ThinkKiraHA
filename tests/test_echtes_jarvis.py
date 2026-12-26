@@ -5,9 +5,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import importlib
-import json
 import os
-from pathlib import Path
 import sys
 import types
 from unittest.mock import patch
@@ -26,24 +24,6 @@ from .test_wlan import hinzu as hinzu_wlan
 
 pytestmark = pytest.mark.skipif("JARVIS" not in os.environ, reason="ohne Jarvis-Code")
 LINK = "/dev/ttyGAT7"
-
-
-@pytest.fixture
-def platte(hass, hass_storage):
-    """Das Testpaket speichert nur im Speicher. ThinkKira liest die Kopplungen aber aus der Datei."""
-    ordner = Path(hass.config.path(".storage"))
-    ordner.mkdir(exist_ok=True)
-    schreiben = Store._async_write_data
-
-    async def auch_datei(store, d):
-        await schreiben(store, d)
-        if store.key.startswith("jarvis_thinkkira_"):
-            (ordner / store.key).write_text(json.dumps(hass_storage[store.key]))
-
-    with patch.object(Store, "_async_write_data", auch_datei):
-        yield
-    for p in ordner.glob("jarvis_thinkkira_*"):
-        p.unlink()
 
 
 @pytest.fixture
@@ -79,7 +59,7 @@ async def ruf(pfad, daten=None):
         return r.status, await r.json()
 
 
-async def test_zusammen(hass, gat, platte, echt) -> None:
+async def test_zusammen(hass, gat, echt) -> None:
     br, tk = echt
     nr = "homeassistant-1a2b3c4d"
     k = {"id": "k1", "name": "Handy", "hash": hashlib.sha256(b"alt").hexdigest(), "t": 5, "zuletzt": 5}
@@ -130,7 +110,7 @@ async def test_zusammen(hass, gat, platte, echt) -> None:
         await asyncio.sleep(0.3)
 
 
-async def test_wlan_und_jarvis_neu_geladen(hass, m5, gat, platte, echt) -> None:
+async def test_wlan_und_jarvis_neu_geladen(hass, m5, gat, echt) -> None:
     br, tk = echt
     if not hasattr(br.JarvisBridge, "thinkkira_abgeben"):
         pytest.skip("nur neues Jarvis")
@@ -147,6 +127,7 @@ async def test_wlan_und_jarvis_neu_geladen(hass, m5, gat, platte, echt) -> None:
 
     e = await hinzu_wlan(hass, m5)
     b = bruecke(hass)
+    b.neuer_code()
     await warten(lambda: b._runner, 12)
     j = neues()  # Jarvis lädt neu, ThinkKira ist schon da
     j.thinkkira = hass.data["thinkkira_bruecke"]

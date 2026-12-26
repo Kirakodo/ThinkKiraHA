@@ -265,6 +265,8 @@ class AppView(HomeAssistantView):
             wo, asset = "download/karten-voll" if karte.startswith("voll-") else "download/karten", karte + ".tkm"
         elif tag := q.get("tag"):
             wo = "download/" + tag
+        if wo and asset.endswith((".js", ".css")):
+            return await self._werkzeug(modell, asset)
         name = r"(manifest|karten)\.json|(thinkkira|meshtastic)[a-z0-9._-]{0,60}" + (r"|[a-z0-9-]{1,40}\.tkm" if q.get("map") else "")
         if wo and not (re.fullmatch(name, asset) and re.fullmatch(r"latest/download|download/(v\d+\.\d+\.\d+|meshtastic|karten|karten-voll)", wo)):
             return web.Response(status=404)
@@ -272,12 +274,14 @@ class AppView(HomeAssistantView):
         if not wo:
             roh = _ausgaben(roh)
             asset = "releases.json"
-        art = {"json": "application/json", "js": "text/javascript", "css": "text/css", "zip": "application/zip"}
-        return web.Response(
-            body=roh,
-            content_type=art.get(asset.rsplit(".", 1)[-1], "application/octet-stream"),
-            headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
-        )
+        return _datei(roh, asset)
+
+    async def _werkzeug(self, modell: str, name: str) -> web.Response:
+        """Konfigurator, Designer, Karte: liegen der Integration bei (scripts/werkzeuge.py), nie Programmcode aus dem Internet laden."""
+        pfad = Path(__file__).parent / "werkzeuge" / modell / name
+        if not re.fullmatch(r"thinkkira[a-z0-9-]{1,40}\.(js|css)", name) or not await self.hass.async_add_executor_job(pfad.is_file):
+            return web.Response(status=404)
+        return _datei(await self.hass.async_add_executor_job(pfad.read_bytes), name)
 
     async def _laden(self, url: str) -> bytes:
         alt = self.dateien.get(url)
@@ -350,6 +354,15 @@ class AppView(HomeAssistantView):
                 async_get_clientsession(self.hass).post(url, json=daten, timeout=aiohttp.ClientTimeout(total=15), allow_redirects=False), "live_weg"
             )
         )[0]
+
+
+def _datei(roh: bytes, name: str) -> web.Response:
+    art = {"json": "application/json", "js": "text/javascript", "css": "text/css", "zip": "application/zip"}
+    return web.Response(
+        body=roh,
+        content_type=art.get(name.rsplit(".", 1)[-1], "application/octet-stream"),
+        headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+    )
 
 
 def _ausgaben(roh: bytes) -> bytes:

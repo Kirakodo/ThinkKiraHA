@@ -7,7 +7,6 @@ import base64
 import hashlib
 import json
 import os
-from pathlib import Path
 from unittest.mock import patch
 
 import aiohttp
@@ -34,6 +33,8 @@ async def ruf(pfad: str, daten: dict | None = None, token: str = "") -> tuple[in
 
 async def bereit(hass, geraete: int = 1):
     b = bruecke(hass)
+    if b.aktiv and not b.kunden():
+        b.neuer_code()
     await warten(lambda: b._runner and len(b._usb) == geraete, 12)
     return b
 
@@ -118,6 +119,8 @@ async def test_update_ueber_programm(hass, gat, m5, aioclient_mock, hinzugefuegt
 class NeuesJarvis(Jarvis):
     """Jarvis-Integration, die ThinkKira-Geräte abgeben kann."""
 
+    id = "homeassistant-1a2b3c4d"
+
     def __init__(self, hass, gat) -> None:
         super().__init__(hass, gat)
         self.schritte: list[str] = []
@@ -136,14 +139,11 @@ class NeuesJarvis(Jarvis):
 
 
 @pytest.fixture
-def kopplung(hass):
+def kopplung(hass_storage):
     """Ein Programm, das mit der Jarvis-Integration gekoppelt ist."""
-    p = Path(hass.config.path(".storage"), "jarvis_thinkkira_homeassistant-1a2b3c4d")
-    p.parent.mkdir(exist_ok=True)
     k = {"id": "k1", "name": "Handy", "hash": hashlib.sha256(b"alt").hexdigest(), "t": 5, "zuletzt": 5}
-    p.write_text(json.dumps({"version": 1, "data": {"kunden": [k], "usb": {}}}))
-    yield
-    p.unlink()
+    nr = "jarvis_thinkkira_homeassistant-1a2b3c4d"
+    hass_storage[nr] = {"version": 1, "minor_version": 1, "key": nr, "data": {"kunden": [k], "usb": {}}}
 
 
 async def test_uebernahme_von_jarvis(hass, gat, kopplung) -> None:
@@ -242,3 +242,25 @@ async def test_letztes_geraet_weg(hass, gat) -> None:
     await hass.config_entries.async_remove(e.entry_id)
     await warten(lambda: j.schritte[-1] == "übernommen", 12)
     assert not b.aktiv
+
+
+async def test_port_nur_zum_koppeln(hass, m5, hass_storage) -> None:
+    """Niemand gekoppelt: Port 8287 ist zu. Mit einem Code geht er auf und bleibt es, solange ein Programm gekoppelt ist."""
+    e = await hinzufuegen(hass, m5)
+    b = bruecke(hass)
+    await warten(lambda: b._takte, 12)
+    assert b.aktiv
+    assert not b._runner
+    b.neuer_code()
+    await warten(lambda: b._runner)
+    token = await koppeln(b)
+    b._wecker.set()
+    await asyncio.sleep(0.3)
+    assert (await ruf("geraete", token=token))[0] == 200
+    await b.loesen([k["id"] for k in b.kunden()])
+    b._wecker.set()
+    await warten(lambda: not b._runner)
+    assert "thinkkira_bruecke" in hass_storage
+    await hass.config_entries.async_remove(e.entry_id)  # letztes Gerät: nichts bleibt zurück
+    assert "thinkkira_bruecke" not in hass_storage
+    assert "thinkkira" not in hass.data["frontend_panels"]

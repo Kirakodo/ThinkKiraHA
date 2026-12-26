@@ -81,8 +81,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: ThinkKiraEntry) -> bool
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ThinkKiraEntry) -> None:
-    if not hass.config_entries.async_entries(DOMAIN):  # letztes Gerät gelöscht: Menüpunkt weg
+    if not hass.config_entries.async_entries(DOMAIN):  # letztes Gerät gelöscht: Menüpunkt und eigene Daten weg
         app.entfernen(hass)
+        await bruecke(hass).entfernen()
 
 
 async def _neu_laden(hass: HomeAssistant, entry: ThinkKiraEntry) -> None:

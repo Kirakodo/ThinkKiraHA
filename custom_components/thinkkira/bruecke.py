@@ -27,7 +27,6 @@ import ipaddress
 import json
 import logging
 import os
-from pathlib import Path
 import re
 import secrets
 import time
@@ -102,6 +101,7 @@ class Bruecke:
         self._oeffnet = asyncio.Lock()
         self._wechsel = asyncio.Lock()
         self._start = asyncio.Lock()
+        self._wecker = asyncio.Event()
         self._runner: web.AppRunner | None = None
         self._info: Any = None
         self._task: asyncio.Task[None] | None = None
@@ -127,6 +127,12 @@ class Bruecke:
             with contextlib.suppress(asyncio.CancelledError, Exception):
                 await task
         await self._ruhen()
+
+    async def entfernen(self) -> None:
+        """Letztes Gerät gelöscht: nichts zurücklassen."""
+        await self.beenden()
+        await self._store.async_remove()
+        self._daten, self.id = {}, ""
 
     async def _uebernehmen(self) -> None:
         async with self._wechsel:
@@ -162,13 +168,7 @@ class Bruecke:
             self._lose.clear()
             self._ports.clear()
             self._usb.clear()
-            if self._info:
-                with contextlib.suppress(Exception):
-                    await (await self._zeroconf()).async_unregister_service(self._info)
-                self._info = None
-            if self._runner:
-                await self._runner.cleanup()
-                self._runner = None
+            await self._server_zu()
             if not self.aktiv:
                 return
             self.aktiv = False
@@ -178,9 +178,7 @@ class Bruecke:
             self._daten["stand"] = time.time()
             await self._store.async_save(self._daten)
             for nr in self._jarvis_nummern():  # dort weiter ohne neues Koppeln
-                await Store[dict[str, Any]](self.hass, 1, f"jarvis_thinkkira_{nr}", private=True).async_save(
-                    {"kunden": self._daten["kunden"], "usb": self._daten["usb"]}
-                )
+                await self._jarvis_store(nr).async_save({"kunden": self._daten["kunden"], "usb": self._daten["usb"]})
             self.hass.data.pop(SCHLUESSEL, None)
             for j in jarvis_alle(self.hass):
                 if hasattr(j, "thinkkira_uebernehmen"):
@@ -191,24 +189,18 @@ class Bruecke:
     def _jarvis_nummern(self) -> list[str]:
         return [j.id for j in jarvis_alle(self.hass) if getattr(j, "id", "")]
 
+    def _jarvis_store(self, nr: str) -> Store[dict[str, Any]]:
+        """Kopplungen der Jarvis-Integration, mit ihr so abgesprochen."""
+        return Store(self.hass, 1, f"jarvis_thinkkira_{nr}", private=True)
+
     async def _kopplungen_holen(self) -> None:
         """Programme, die mit Jarvis gekoppelt sind, laufen ohne neuen Code weiter: gleiche Nummer, gleiche Schlüssel."""
 
-        def lesen() -> list[tuple[float, str, dict[str, Any]]]:
-            out = []
-            for p in Path(self.hass.config.path(".storage")).glob("jarvis_thinkkira_*"):
-                with contextlib.suppress(OSError, ValueError, KeyError):
-                    out.append((p.stat().st_mtime, p.name.removeprefix("jarvis_thinkkira_"), json.loads(p.read_text("utf-8"))["data"]))
-            return sorted(out, key=lambda x: x[0], reverse=True)
-
-        alt = await self.hass.async_add_executor_job(lesen)
         d = self._daten
-        if not d["id"]:
-            d["id"] = alt[0][1] if alt else f"homeassistant-{secrets.token_hex(4)}"
-        self.id = d["id"]
-        for _t, nr, x in alt:
-            if nr not in {self.id, *self._jarvis_nummern()}:
-                continue
+        nummern = self._jarvis_nummern()
+        d["id"] = self.id = d["id"] or next(iter(nummern), f"homeassistant-{secrets.token_hex(4)}")
+        for nr in nummern:
+            x = await self._jarvis_store(nr).async_load() or {}
             da = {k["id"] for k in d["kunden"]}
             # stand: Was danach dazukam, hat Jarvis gekoppelt, während ThinkKira weg war. Älteres kann hier entfernt worden sein.
             d["kunden"] += [k for k in x.get("kunden") or [] if k.get("id") not in da and (k.get("t") or 0) > d["stand"]]
@@ -224,7 +216,9 @@ class Bruecke:
                 raise
             except Exception:
                 _LOGGER.debug("ThinkKira-Brücke", exc_info=True)
-            await asyncio.sleep(4)
+            with contextlib.suppress(TimeoutError):
+                await asyncio.wait_for(self._wecker.wait(), 4)
+            self._wecker.clear()
 
     async def _takt(self) -> None:
         # Alle Geräte gelöscht oder abgeschaltet: aufhören. Beim Neuladen eines Eintrags fehlt es nur kurz.
@@ -243,10 +237,13 @@ class Bruecke:
             await self._uebernehmen()
         if not self.aktiv:
             return
-        if not self._runner:
-            await self._server()
-        if self._takte % 15 == 0:
-            await self._mdns()
+        if not self._daten["kunden"] and not self.code():  # niemand gekoppelt: im Netz nichts anbieten
+            await self._server_zu()
+        else:
+            if not self._runner:
+                await self._server()
+            if self._takte % 15 == 0 or not self._info:
+                await self._mdns()
         self._takte += 1
         jetzt = time.monotonic()
         for name in [n for n, s in self._sitz.items() if jetzt - s.t > (_STILL_USB if s.g.weg == USB else _STILL_WLAN)]:
@@ -388,6 +385,7 @@ class Bruecke:
     # ----- Koppeln
     def neuer_code(self) -> str:
         self._code = {"code": f"{secrets.randbelow(10**6):06d}", "bis": time.time() + 600, "falsch": 0}
+        self._wecker.set()  # Port gleich öffnen
         return self._code["code"]
 
     def code(self) -> str:
@@ -574,6 +572,15 @@ class Bruecke:
             await runner.cleanup()
             return
         self._runner = runner
+
+    async def _server_zu(self) -> None:
+        if self._info:
+            with contextlib.suppress(Exception):
+                await (await self._zeroconf()).async_unregister_service(self._info)
+            self._info = None
+        if self._runner:
+            await self._runner.cleanup()
+            self._runner = None
 
     async def _zeroconf(self) -> Any:
         from homeassistant.components import zeroconf  # noqa: PLC0415

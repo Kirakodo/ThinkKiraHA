@@ -137,3 +137,16 @@ async def test_firmware_dateien(hass, ruf) -> None:
 @pytest.mark.parametrize("url", ["http://example.org/x", "https://127.0.0.1/x", "https://192.168.1.4/x"])
 async def test_live_nur_ins_internet(hass, ruf, url) -> None:
     assert (await ruf("live", {"url": url, "daten": {}}))[0] in (400, 503)
+
+
+async def test_werkzeuge_liegen_bei(hass) -> None:
+    """Programmcode kommt nie aus dem Internet."""
+    view = app.AppView(hass)
+    with patch.object(app.AppView, "_laden", side_effect=AssertionError):
+        for modell, vorn in (("m5", "thinkkira-"), ("sx", "thinkkira-"), ("gat", "thinkkira-gat-")):
+            for name in ("config.js", "config.css", "designer.js", "loader.js"):
+                r = await view._firmware(modell, {"asset": vorn + name})
+                assert (r.status, r.content_type) == (200, "text/css" if name.endswith("css") else "text/javascript")
+        for name in ("thinkkira-gibtsnicht.js", "../../app.js", "..%2Fpanel.js", "panel.js"):
+            assert (await view._firmware("m5", {"asset": name})).status == 404
+            assert (await view._firmware("m5", {"tag": "v0.9.19", "asset": name})).status == 404
