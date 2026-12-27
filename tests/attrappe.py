@@ -41,13 +41,14 @@ class Mesh:
         self.neueste = version
         self.stumm: set[str] = set()  # diese Befehle einmal nicht beantworten
         self.abfragen = 0
+        self.akku = 82  # 101: am Strom
 
     def config(self, nummer: int) -> list[bytes]:
         self.abfragen += 1
         out = [feld(3, feld(1, self.nummer) + feld(12, self.chip) + feld(15, 14))]
         ich = feld(1, self.nummer) + feld(2, feld(2, self.name.encode()) + feld(3, self.name[:4].encode()))
         ort = feld(3, feld32_s(1, self.lat) + feld32_s(2, self.lon) + feld(3, 34))
-        ich += ort + feld(6, feld(1, 82) + _f32(2, 4.02) + _f32(3, 6.4) + _f32(4, 0.8) + feld(5, 7200))
+        ich += ort + feld(6, feld(1, self.akku) + _f32(2, 4.02) + _f32(3, 6.4) + _f32(4, 0.8) + feld(5, 7200))
         out.append(feld(4, ich))
         if nummer != proto.NUR_EINSTELLUNGEN:
             out.append(feld(4, feld(1, 0x1A2B3C4D) + feld(2, feld(2, b"Zelt am See") + feld(3, b"ZELT"))))
