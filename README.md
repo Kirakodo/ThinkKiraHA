@@ -54,6 +54,7 @@ Angezeigt wird nur, was die Firmware des Geräts kann.
 | | M5 (WLAN) | SX (WLAN) | GAT (USB) |
 | --- | :---: | :---: | :---: |
 | Akku, Mesh-Geräte, Kanalauslastung, Standort | ✓ | ✓ | ✓ |
+| Lädt | ✓ | ✓ | ✓ |
 | WLAN-Signal, Paketzähler | ✓ | ✓ | – |
 | Gerät suchen, neu starten | ✓ | ✓ | ✓ |
 | Live-Standort, GPS | ✓ | ✓ | ✓ |
@@ -136,6 +137,10 @@ You need Home Assistant 2026.11 or newer.
 - To remove it, delete all ThinkKira devices under **Devices & services**, then remove ThinkKira in the Marketplace and restart. Its own data is deleted with the last device.
 
 ## Changelog
+
+### 1.0.1
+
+- GAT: **Lädt** zeigt, ob es am Strom hängt / GAT: **Charging** shows whether it is on power
 
 ### 1.0.0
 

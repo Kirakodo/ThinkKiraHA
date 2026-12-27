@@ -43,9 +43,18 @@ async def warten(bedingung, sek: float = 8) -> None:
         await asyncio.sleep(0.05)
 
 
+async def test_laedt(hass, gat) -> None:
+    gat.akku = 101
+    e = await hinzu(hass, gat)
+    assert stand(hass, e, "sensor", "akku") == "100"
+    assert stand(hass, e, "binary_sensor", "laedt") == "on"
+    assert await hass.config_entries.async_unload(e.entry_id)
+
+
 async def test_werte_und_steuern(hass, gat) -> None:
     e = await hinzu(hass, gat)
     assert stand(hass, e, "sensor", "akku") == "82"
+    assert stand(hass, e, "binary_sensor", "laedt") == "off"
     assert stand(hass, e, "sensor", "satelliten") == "7"
     assert stand(hass, e, "select", "sos_taste") == "raute"
     assert stand(hass, e, "switch", "toene") == "on"

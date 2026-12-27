@@ -167,6 +167,8 @@ def paket_lesen(d: dict[str, Any], f: Nachricht) -> str:
 def _messwerte(d: dict[str, Any], m: Nachricht) -> None:
     if 1 in m:
         d["akku"] = min(m.zahl(1), 100)  # 101 heißt „am Strom“
+        if "usb" not in d:  # M5 und SX sagen das genauer im Bericht, das GAT nur hier
+            d["laedt"] = m.zahl(1) > 100
     if m.komma(2):
         d["spannung"] = round(m.komma(2), 2)
     if 3 in m:
