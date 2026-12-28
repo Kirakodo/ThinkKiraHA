@@ -15,9 +15,10 @@ import voluptuous as vol
 
 from . import app, proto
 from .bruecke import bruecke
-from .const import DOMAIN, PLATFORMS
+from .const import DOMAIN, PLATFORMS, STATION_PLATFORMS
 from .coordinator import ThinkKiraCoordinator, ThinkKiraEntry
 from .geraet import fehler
+from .ladestation import Ladestation, ist_station
 from .suche import wlan_suchen
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -36,7 +37,12 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async def senden(call: ServiceCall) -> None:
         geraet = dr.async_get(hass).async_get(call.data["device_id"])
         entry = next(
-            (e for i in (geraet.config_entries if geraet else ()) if (e := hass.config_entries.async_get_entry(i)) and e.domain == DOMAIN), None
+            (
+                e
+                for i in (geraet.config_entries if geraet else ())
+                if (e := hass.config_entries.async_get_entry(i)) and e.domain == DOMAIN and not ist_station(e)
+            ),
+            None,
         )
         if not entry or entry.state is not ConfigEntryState.LOADED:
             raise fehler("geraet_unbekannt")
@@ -57,6 +63,12 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ThinkKiraEntry) -> bool:
+    if ist_station(entry):
+        entry.runtime_data = s = Ladestation(hass, entry)
+        entry.async_on_unload(entry.add_update_listener(_neu_laden))
+        await s.starten()
+        await hass.config_entries.async_forward_entry_setups(entry, STATION_PLATFORMS)
+        return True
     await bruecke(hass).starten()
     if entry.data.get(CONF_PORT):
         await bruecke(hass).loses_schliessen(entry.data[CONF_PORT])
@@ -75,19 +87,27 @@ async def async_setup_entry(hass: HomeAssistant, entry: ThinkKiraEntry) -> bool:
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ThinkKiraEntry) -> bool:
+    if ist_station(entry):
+        if ok := await hass.config_entries.async_unload_platforms(entry, STATION_PLATFORMS):
+            entry.runtime_data.beenden()
+        return ok
     if ok := await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
         await entry.runtime_data.beenden()
     return ok
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ThinkKiraEntry) -> None:
-    if not hass.config_entries.async_entries(DOMAIN):  # letztes Gerät gelöscht: Menüpunkt und eigene Daten weg
+    if all(ist_station(e) for e in hass.config_entries.async_entries(DOMAIN)):  # letztes Gerät gelöscht: Menüpunkt und eigene Daten weg
         app.entfernen(hass)
         await bruecke(hass).entfernen()
 
 
 async def _neu_laden(hass: HomeAssistant, entry: ThinkKiraEntry) -> None:
     c = entry.runtime_data
+    if ist_station(entry):
+        if dict(entry.options) != c.optionen:
+            await hass.config_entries.async_reload(entry.entry_id)
+        return
     if entry.data.get(CONF_HOST, "") == c.geraet.host and dict(entry.options) == c.optionen:
         return  # nur der Name oder die selbst gefundene Adresse
     await hass.config_entries.async_reload(entry.entry_id)

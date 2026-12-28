@@ -35,6 +35,7 @@ from .bruecke import bruecke
 from .const import CONF_MODELL, CONF_WEG, DOMAIN, REPO
 from .coordinator import ThinkKiraCoordinator
 from .geraet import fehler, meldung, text
+from .ladestation import ist_station
 from .leitung import Leitung, LeitungFehler, Mithoerer
 from .proto import Nachricht
 
@@ -144,13 +145,15 @@ class AppView(HomeAssistantView):
         return {
             e.unique_id: e.runtime_data
             for e in self.hass.config_entries.async_entries(DOMAIN)
-            if e.unique_id and e.state is ConfigEntryState.LOADED
+            if e.unique_id and not ist_station(e) and e.state is ConfigEntryState.LOADED
         }
 
     def _geraete(self) -> list[dict[str, Any]]:
         geladen = self._alle()
         out = []
         for e in self.hass.config_entries.async_entries(DOMAIN):
+            if ist_station(e):
+                continue
             c = geladen.get(e.unique_id or "")
             d = c.geraet.d if c else {}
             out.append({

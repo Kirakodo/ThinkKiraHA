@@ -9,6 +9,7 @@
 <a href="#geräte-hinzufügen">Geräte hinzufügen</a> ·
 <a href="#oberfläche">Oberfläche</a> ·
 <a href="#was-geht">Was geht</a> ·
+<a href="#ladestation">Ladestation</a> ·
 <a href="#gat-in-der-app">GAT in der App</a> ·
 <a href="#jarvis">Jarvis</a> ·
 <a href="#nachrichten">Nachrichten</a> ·
@@ -63,6 +64,28 @@ Angezeigt wird nur, was die Firmware des Geräts kann.
 | Nachricht senden | ✓ | ✓ | ✓ |
 | Nachrichten empfangen | – | – | ✓ |
 | Firmware aktualisieren | ✓ | ✓ | ✓ |
+| Akkuschutz mit schaltbarer Steckdose | ✓ | ab 0.8.19 | lädt mit |
+
+## Ladestation
+
+Hängen deine Geräte dauerhaft am Strom, bleiben die Akkus ständig voll und altern schneller. Die Geräte können das Laden nicht selbst stoppen. Das übernimmt Home Assistant mit einer **schaltbaren Steckdose**. Alle Geräte können zusammen an einem Mehrfach-Ladegerät hängen.
+
+1. Das Ladegerät in die schaltbare Steckdose stecken, die Geräte daran anschließen.
+2. **Einstellungen → Geräte & Dienste → Integration hinzufügen → ThinkKira → Ladestation mit Akkuschutz**.
+3. Name, Steckdose und Geräte wählen → **Absenden**.
+
+| Betriebsart | Strom an | Strom aus |
+| --- | --- | --- |
+| **Bei 90 % halten** (Voreinstellung) | ein Gerät hat 85 % oder weniger | alle haben 90 % |
+| **Schonen 40–80 %** | ein Gerät hat 40 % oder weniger | alle haben 80 % |
+
+- **Akkuschutz** schaltet den Schutz für alle Geräte zusammen ein und aus, dazu gibt es einen Schalter je Gerät. Ist er aus, bleibt der Strom an.
+- Nach dem Laden bleibt der Strom mindestens eine Stunde aus, außer ein Akku fällt auf 20 %.
+- Ein mitgenommenes Gerät zählt nicht mit. Ist ein Gerät länger als 30 Minuten nicht erreichbar, lädt die Station vorsichtshalber eine Stunde.
+- Der Strom gilt für alle Geräte an der Steckdose. Ein Gerät kann deshalb kurz über 90 % kommen, solange ein anderes noch lädt.
+- **M5** und **SX** (ab Firmware 0.8.19) werden gemessen. Ein **GAT** kann mitladen, bestimmt aber nicht, wann der Strom ausgeht: Sein Akkustand ist am Kabel nicht messbar.
+- An diese Steckdose gehören nur die Funkgeräte, nicht Home Assistant, der Router oder ein GAT, das Home Assistant über USB benutzt und immer an sein soll.
+- Fällt Home Assistant aus, bleibt die Steckdose, wie sie ist.
 
 ## GAT in der App
 
@@ -128,6 +151,21 @@ You need Home Assistant 2026.11 or newer.
 - **ThinkKira in the sidebar** (administrators only): map, settings, console, designer and firmware for every device
 - **GAT in the ThinkKira app:** pair the app or PC program once with a code from the gear icon of the GAT. Port 8287 is only open in the home network, and only while a code is valid or a program is paired.
 
+### Charging station
+
+Devices that are always plugged in keep their batteries full, which ages them faster. The devices cannot stop charging by themselves, so Home Assistant switches a **smart plug**. All devices can share one multi-port charger.
+
+1. Put the charger into the smart plug and connect the devices.
+2. **Settings → Devices & services → Add integration → ThinkKira → Charging station with battery protection**.
+3. Choose name, plug and devices, then **Submit**.
+
+- **Hold at 90 %** (default): on when one device is at 85 % or below, off when all have 90 %. **Gentle 40–80 %**: on at 40 %, off at 80 %.
+- One switch turns the battery protection on or off for all devices, and there is one switch per device. When it is off, the power stays on.
+- After charging, the power stays off for at least one hour unless a battery drops to 20 %.
+- Devices you take away do not count. If a device cannot be reached for 30 minutes, the station charges for one hour to be safe.
+- M5 and SX (firmware 0.8.19 or newer) are measured. A GAT can charge along but does not decide when the power goes off, because its battery level cannot be measured on the cable.
+- Only plug in the radios, not Home Assistant or your router.
+
 ### Good to know
 
 - M5 and SX accept only one connection at a time, so the integration connects briefly. It does not show messages received by them, because they would then be missing in the app.
@@ -137,6 +175,10 @@ You need Home Assistant 2026.11 or newer.
 - To remove it, delete all ThinkKira devices under **Devices & services**, then remove ThinkKira in the Marketplace and restart. Its own data is deleted with the last device.
 
 ## Changelog
+
+### 1.1.0
+
+- Neu: **Ladestation** mit Akkuschutz. Eine schaltbare Steckdose hält die Akkus von M5 und SX bei 90 % oder zwischen 40 und 80 %, für mehrere Geräte zusammen, einzeln oder für alle abschaltbar / New: **Charging station** with battery protection. A smart plug holds M5 and SX batteries at 90 % or between 40 and 80 %, for several devices together, switchable per device or for all
 
 ### 1.0.1
 

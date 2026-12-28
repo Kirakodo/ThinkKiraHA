@@ -8,7 +8,22 @@
         "menu_options": {
           "suchen": "Search the Wi-Fi network (M5, SX)",
           "usb_anschluss": "On a USB port (GAT)",
-          "adresse": "Enter an address"
+          "adresse": "Enter an address",
+          "ladestation": "Charging station with battery protection"
+        }
+      },
+      "ladestation": {
+        "title": "Charging station",
+        "description": "A smart plug keeps the batteries below full, so the devices can stay on power permanently.",
+        "data": {
+          "name": "Name",
+          "steckdose": "Smart plug",
+          "geraete": "Devices on this charging station",
+          "modus": "Mode"
+        },
+        "data_description": {
+          "steckdose": "It is switched off and on. Only the devices may be connected to it, not Home Assistant or the router.",
+          "geraete": "Every M5 and SX that charges here. A GAT may charge along, but the station does not follow it."
         }
       },
       "nichts": {
@@ -62,6 +77,9 @@
       "update_laeuft": "Firmware is being installed on this device.",
       "anderes_geraet": "A different ThinkKira device answers at this address.",
       "nicht_unterstuetzt": "No ThinkKira device answers there.",
+      "station_leer": "Select at least one device.",
+      "steckdose_vergeben": "This plug already belongs to another charging station.",
+      "geraet_vergeben": "A device already belongs to another charging station.",
       "adresse_ungueltig": "This is not an address in the home network."
     },
     "abort": {
@@ -78,11 +96,38 @@
       "reconfigure_successful": "The address has been saved.",
       "usb_nichts": "No new GAT is plugged in. Plug it into this computer and try again.",
       "usb_nichts_zu_tun": "Home Assistant finds a GAT on USB by itself, there is nothing to change.",
+      "station_kein_geraet": "Add an M5 or SX first, then the charging station.",
+      "station_zahnrad": "Change the charging station with the gear icon.",
       "jarvis_alt": "The Jarvis integration uses the USB port. Update it to version 1.5.0 or newer first, then both can share the port."
     }
   },
+  "selector": {
+    "akkuschutz_modus": {
+      "options": {
+        "halten": "Hold at 90% (85 to 90%)",
+        "schonen": "Gentle (40 to 80%)"
+      }
+    }
+  },
   "options": {
+    "error": {
+      "station_leer": "Select at least one device.",
+      "steckdose_vergeben": "This plug already belongs to another charging station.",
+      "geraet_vergeben": "A device already belongs to another charging station."
+    },
     "step": {
+      "station": {
+        "title": "Charging station",
+        "data": {
+          "steckdose": "Smart plug",
+          "geraete": "Devices on this charging station",
+          "modus": "Mode"
+        },
+        "data_description": {
+          "steckdose": "It is switched off and on. Only the devices may be connected to it, not Home Assistant or the router.",
+          "geraete": "Every M5 and SX that charges here. A GAT may charge along, but the station does not follow it."
+        }
+      },
       "init": {
         "title": "ThinkKira device",
         "menu_options": {
@@ -160,6 +205,13 @@
       }
     },
     "select": {
+      "akkuschutz_modus": {
+        "name": "Mode",
+        "state": {
+          "halten": "Hold at 90% (85 to 90%)",
+          "schonen": "Gentle (40 to 80%)"
+        }
+      },
       "profil": {
         "name": "Power profile",
         "state": {
@@ -205,6 +257,15 @@
       }
     },
     "sensor": {
+      "ladestation": {
+        "name": "Status",
+        "state": {
+          "laedt": "Power on",
+          "haelt": "Power off, batteries protected",
+          "ohne_schutz": "Protection off",
+          "steckdose_fehlt": "Plug unavailable"
+        }
+      },
       "akku": {
         "name": "Battery"
       },
@@ -265,6 +326,12 @@
       }
     },
     "switch": {
+      "akkuschutz": {
+        "name": "Battery protection for all"
+      },
+      "akkuschutz_geraet": {
+        "name": "Battery protection {name}"
+      },
       "live": {
         "name": "Send live location"
       },

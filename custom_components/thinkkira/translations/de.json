@@ -8,7 +8,22 @@
         "menu_options": {
           "suchen": "Im WLAN suchen (M5, SX)",
           "usb_anschluss": "Am USB-Anschluss (GAT)",
-          "adresse": "Adresse eintippen"
+          "adresse": "Adresse eintippen",
+          "ladestation": "Ladestation mit Akkuschutz"
+        }
+      },
+      "ladestation": {
+        "title": "Ladestation",
+        "description": "Eine schaltbare Steckdose hält die Akkus unter voll. So können die Geräte dauerhaft am Strom bleiben.",
+        "data": {
+          "name": "Name",
+          "steckdose": "Schaltbare Steckdose",
+          "geraete": "Geräte an dieser Ladestation",
+          "modus": "Betriebsart"
+        },
+        "data_description": {
+          "steckdose": "Sie wird aus- und eingeschaltet. Es dürfen nur die Geräte daran hängen, nicht Home Assistant oder der Router.",
+          "geraete": "Alle M5 und SX, die hier laden. Ein GAT darf mitladen, die Station richtet sich aber nicht nach ihm."
         }
       },
       "nichts": {
@@ -62,6 +77,9 @@
       "update_laeuft": "Auf dieses Gerät wird gerade eine Firmware aufgespielt.",
       "anderes_geraet": "Unter dieser Adresse antwortet ein anderes ThinkKira-Gerät.",
       "nicht_unterstuetzt": "Dort antwortet kein ThinkKira-Gerät.",
+      "station_leer": "Wähle mindestens ein Gerät.",
+      "steckdose_vergeben": "Diese Steckdose gehört schon zu einer anderen Ladestation.",
+      "geraet_vergeben": "Ein Gerät gehört schon zu einer anderen Ladestation.",
       "adresse_ungueltig": "Das ist keine Adresse aus dem Heimnetz."
     },
     "abort": {
@@ -78,11 +96,38 @@
       "reconfigure_successful": "Die Adresse ist gespeichert.",
       "usb_nichts": "Am USB steckt kein neues GAT. Stecke es an diesen Rechner und versuche es noch einmal.",
       "usb_nichts_zu_tun": "Ein GAT am USB findet Home Assistant von selbst, hier ist nichts einzustellen.",
+      "station_kein_geraet": "Füge zuerst ein M5 oder SX hinzu, danach die Ladestation.",
+      "station_zahnrad": "Die Ladestation änderst du über das Zahnrad.",
       "jarvis_alt": "Die Jarvis-Integration benutzt den USB-Anschluss. Aktualisiere sie zuerst auf Version 1.5.0 oder neuer, dann teilen sich beide den Anschluss."
     }
   },
+  "selector": {
+    "akkuschutz_modus": {
+      "options": {
+        "halten": "Bei 90 % halten (85 bis 90 %)",
+        "schonen": "Schonen (40 bis 80 %)"
+      }
+    }
+  },
   "options": {
+    "error": {
+      "station_leer": "Wähle mindestens ein Gerät.",
+      "steckdose_vergeben": "Diese Steckdose gehört schon zu einer anderen Ladestation.",
+      "geraet_vergeben": "Ein Gerät gehört schon zu einer anderen Ladestation."
+    },
     "step": {
+      "station": {
+        "title": "Ladestation",
+        "data": {
+          "steckdose": "Schaltbare Steckdose",
+          "geraete": "Geräte an dieser Ladestation",
+          "modus": "Betriebsart"
+        },
+        "data_description": {
+          "steckdose": "Sie wird aus- und eingeschaltet. Es dürfen nur die Geräte daran hängen, nicht Home Assistant oder der Router.",
+          "geraete": "Alle M5 und SX, die hier laden. Ein GAT darf mitladen, die Station richtet sich aber nicht nach ihm."
+        }
+      },
       "init": {
         "title": "ThinkKira-Gerät",
         "menu_options": {
@@ -160,6 +205,13 @@
       }
     },
     "select": {
+      "akkuschutz_modus": {
+        "name": "Betriebsart",
+        "state": {
+          "halten": "Bei 90 % halten (85 bis 90 %)",
+          "schonen": "Schonen (40 bis 80 %)"
+        }
+      },
       "profil": {
         "name": "Energieprofil",
         "state": {
@@ -205,6 +257,15 @@
       }
     },
     "sensor": {
+      "ladestation": {
+        "name": "Zustand",
+        "state": {
+          "laedt": "Strom an",
+          "haelt": "Strom aus, Akkus geschont",
+          "ohne_schutz": "Akkuschutz aus",
+          "steckdose_fehlt": "Steckdose nicht erreichbar"
+        }
+      },
       "akku": {
         "name": "Akku"
       },
@@ -265,6 +326,12 @@
       }
     },
     "switch": {
+      "akkuschutz": {
+        "name": "Akkuschutz für alle"
+      },
+      "akkuschutz_geraet": {
+        "name": "Akkuschutz {name}"
+      },
       "live": {
         "name": "Live-Standort senden"
       },

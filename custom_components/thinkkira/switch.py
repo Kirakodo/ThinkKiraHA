@@ -11,10 +11,11 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import GAT
+from .const import CONF_AKKUSCHUTZ, CONF_OHNE, GAT
 from .coordinator import ThinkKiraCoordinator, ThinkKiraEntry
 from .entity import ThinkKiraEntity, anlegen
 from .geraet import ThinkKiraGeraet, fehler
+from .ladestation import Ladestation, StationEntity, ist_station
 
 PARALLEL_UPDATES = 1
 
@@ -72,6 +73,9 @@ SCHALTER = (
 
 async def async_setup_entry(hass: HomeAssistant, entry: ThinkKiraEntry, async_add_entities: AddConfigEntryEntitiesCallback) -> None:
     c = entry.runtime_data
+    if ist_station(entry):
+        async_add_entities([StationSchalter(c), *(StationGeraet(c, chip) for chip in c.plaetze)])
+        return
     # Das GAT hat kein WLAN: MQTT läuft dort nur über das ThinkKira-Programm oder die App
     passend = [b for b in SCHALTER if not (c.modell == GAT and b.key == "mqtt")]
     anlegen(c, async_add_entities, passend, lambda b, d: b.wert(d) is not None, ThinkKiraSchalter)
@@ -93,6 +97,48 @@ class ThinkKiraSchalter(ThinkKiraEntity, SwitchEntity):
         self.coordinator.zeigen()
         if self.entity_description.startet_neu:
             self.coordinator.bald_neu(45)
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        await self._setzen(True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        await self._setzen(False)
+
+
+class StationSchalter(StationEntity, SwitchEntity):
+    """Akkuschutz für alle Geräte der Ladestation."""
+
+    def __init__(self, station: Ladestation) -> None:
+        super().__init__(station, "akkuschutz")
+
+    @property
+    def is_on(self) -> bool:
+        return self.station.aktiv
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        await self.station.einstellen(**{CONF_AKKUSCHUTZ: True})
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        await self.station.einstellen(**{CONF_AKKUSCHUTZ: False})
+
+
+class StationGeraet(StationEntity, SwitchEntity):
+    """Richtet sich die Station nach diesem Gerät?"""
+
+    def __init__(self, station: Ladestation, chip: str) -> None:
+        super().__init__(station, "akkuschutz_geraet")
+        self._attr_unique_id = f"{station.entry.entry_id}_akkuschutz_{chip}"
+        self._attr_translation_placeholders = {"name": station.name(chip)}
+        self._chip = chip
+
+    @property
+    def is_on(self) -> bool:
+        return self.station.geschuetzt(self._chip)
+
+    async def _setzen(self, an: bool) -> None:
+        ohne = set(self.station.optionen.get(CONF_OHNE, []))
+        ohne = ohne - {self._chip} if an else ohne | {self._chip}
+        await self.station.einstellen(**{CONF_OHNE: sorted(ohne)})
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         await self._setzen(True)
