@@ -13918,9 +13918,9 @@ function z_() {
 	}, re = async () => {
 		if (ee.some((e) => !e.value || !e.checkValidity())) return Z("SOS: Countdown 0–30 s, Wiederholen 30–3600 s, Kanal 0–7.", !0);
 		if (t.replies = d.value.split("\n").map((e) => e.trim().replace(/[;|]/g, ",")).filter(Boolean).join(";"), new TextEncoder().encode(t.replies).length > 169) return Z("Schnellantworten: zusammen höchstens 169 Zeichen.", !0);
-		let [e, n] = l.value.split(":").map(Number);
-		t.alarm = `${+!!c.checked},${(e || 0) * 100 + (n || 0)},${t._days}`;
-		let r = [
+		let [n, r] = l.value.split(":").map(Number);
+		t.alarm = `${+!!c.checked},${(n || 0) * 100 + (r || 0)},${t._days}`;
+		let i = [
 			"lang",
 			"lightoff",
 			"beep",
@@ -13938,14 +13938,15 @@ function z_() {
 				"sosrepeat",
 				"soschan",
 				"ledmask"
-			] : []
+			] : [],
+			...e.battnote === void 0 ? [] : ["battnote"]
 		].filter((e) => String(t[e]) !== String(Y.kira[e]));
-		if (!r.length) return Z("Keine Änderungen.");
-		for (let e of r) if (!await n_(`kset|${e}=${t[e]}`)) return;
+		if (!i.length) return Z("Keine Änderungen.");
+		for (let e of i) if (!await n_(`kset|${e}=${t[e]}`)) return;
 		Y.kira = {
 			...Y.kira,
-			...Object.fromEntries(r.map((e) => [e, String(t[e])]))
-		}, X(), (r.includes("radio") || r.includes("profile")) && Yg(Y.device), r.includes("profile") && await r_("position", "bluetooth");
+			...Object.fromEntries(i.map((e) => [e, String(t[e])]))
+		}, X(), (i.includes("radio") || i.includes("profile")) && Yg(Y.device), i.includes("profile") && await r_("position", "bluetooth");
 	};
 	return y_(K("Bedienung", $("Einstellungen der ThinkKira-Oberfläche am Gerät (Firmware " + (e.version ?? "?") + ")."), r("Funk (Gerät startet neu)", n("radio", [["kira", "Kira-Funk"], ["meshtastic", "Meshtastic"]])), r("Sprache", n("lang", [["de", "Deutsch"], ["en", "English"]])), r("Anzeige aus nach", n("lightoff", f ? [
 		[0, "15 s"],
@@ -13968,7 +13969,7 @@ function z_() {
 		[2, "Nur Nachrichten (GPS aus)"],
 		[3, "Maximal sparen (GPS und Bluetooth aus)"],
 		[4, "Automatisch (GPS je nach Nutzung und Akku)"]
-	])), r("Karte folgt der Position", n("mapfollow", [
+	])), e.battnote === void 0 ? null : r("Akku-Hinweis: nach 4 Stunden am Strom „bitte abstecken“ zeigen", n("battnote", [[1, "an"], [0, "aus"]])), r("Karte folgt der Position", n("mapfollow", [
 		[0, "immer"],
 		[1, "erst am Rand"],
 		[2, "nie"]
