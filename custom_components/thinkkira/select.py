@@ -11,9 +11,10 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import GAT, M5, SX
+from .const import CONF_MODUS, GAT, GRENZEN, M5, SX
 from .coordinator import ThinkKiraCoordinator, ThinkKiraEntry
 from .entity import ThinkKiraEntity, anlegen
+from .ladestation import StationEntity, ist_station
 
 PARALLEL_UPDATES = 1
 
@@ -81,6 +82,9 @@ AUSWAHL = (
 
 async def async_setup_entry(hass: HomeAssistant, entry: ThinkKiraEntry, async_add_entities: AddConfigEntryEntitiesCallback) -> None:
     c = entry.runtime_data
+    if ist_station(entry):
+        async_add_entities([StationModus(c, "akkuschutz_modus")])
+        return
     anlegen(c, async_add_entities, [b for b in AUSWAHL if c.modell in b.modelle], lambda b, d: b.lesen(d) is not None, ThinkKiraAuswahl)
 
 
@@ -109,3 +113,16 @@ class ThinkKiraAuswahl(ThinkKiraEntity, SelectEntity):
         self.coordinator.zeigen()
         if b.startet_neu:
             self.coordinator.bald_neu(45)
+
+
+class StationModus(StationEntity, SelectEntity):
+    """Bei 90 % halten oder zwischen 40 und 80 % schonen."""
+
+    _attr_options = list(GRENZEN)
+
+    @property
+    def current_option(self) -> str:
+        return self.station.modus
+
+    async def async_select_option(self, option: str) -> None:
+        await self.station.einstellen(**{CONF_MODUS: option})

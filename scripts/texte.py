@@ -20,6 +20,30 @@ MENUE = {
     "usb_anschluss": ("Am USB-Anschluss (GAT)", "On a USB port (GAT)"),
     "adresse": ("Adresse eintippen", "Enter an address"),
 }
+STATION = {
+    "steckdose": ("Schaltbare Steckdose", "Smart plug"),
+    "geraete": ("Geräte an dieser Ladestation", "Devices on this charging station"),
+    "modus": ("Betriebsart", "Mode"),
+}
+STATION_HILFE = {
+    "steckdose": (
+        "Sie wird aus- und eingeschaltet. Es dürfen nur die Geräte daran hängen, nicht Home Assistant oder der Router.",
+        "It is switched off and on. Only the devices may be connected to it, not Home Assistant or the router.",
+    ),
+    "geraete": (
+        "Alle M5 und SX, die hier laden. Ein GAT darf mitladen, die Station richtet sich aber nicht nach ihm.",
+        "Every M5 and SX that charges here. A GAT may charge along, but the station does not follow it.",
+    ),
+}
+STATION_FEHLER = {
+    "station_leer": ("Wähle mindestens ein Gerät.", "Select at least one device."),
+    "steckdose_vergeben": ("Diese Steckdose gehört schon zu einer anderen Ladestation.", "This plug already belongs to another charging station."),
+    "geraet_vergeben": ("Ein Gerät gehört schon zu einer anderen Ladestation.", "A device already belongs to another charging station."),
+}
+MODUS = {
+    "halten": ("Bei 90 % halten (85 bis 90 %)", "Hold at 90% (85 to 90%)"),
+    "schonen": ("Schonen (40 bis 80 %)", "Gentle (40 to 80%)"),
+}
 ADRESSE = ("Adresse", "Address")
 
 TEXTE = {
@@ -29,7 +53,16 @@ TEXTE = {
             "user": {
                 "title": ("ThinkKira-Gerät hinzufügen", "Add a ThinkKira device"),
                 "description": ("Wo ist das Gerät?", "Where is the device?"),
-                "menu_options": MENUE,
+                "menu_options": {**MENUE, "ladestation": ("Ladestation mit Akkuschutz", "Charging station with battery protection")},
+            },
+            "ladestation": {
+                "title": ("Ladestation", "Charging station"),
+                "description": (
+                    "Eine schaltbare Steckdose hält die Akkus unter voll. So können die Geräte dauerhaft am Strom bleiben.",
+                    "A smart plug keeps the batteries below full, so the devices can stay on power permanently.",
+                ),
+                "data": {"name": ("Name", "Name"), **STATION},
+                "data_description": STATION_HILFE,
             },
             "nichts": {
                 "title": ("Nichts Neues gefunden", "Nothing new found"),
@@ -59,7 +92,7 @@ TEXTE = {
             "reconfigure": {"title": ("Neue Adresse", "New address"), "data": {"host": ADRESSE}},
         },
         "progress": {"suchen": ("Ich suche ThinkKira-Geräte im WLAN. Das dauert bis zu 20 Sekunden.", "Searching for ThinkKira devices. This takes up to 20 seconds.")},
-        "error": {**VERBINDUNG, "adresse_ungueltig": ("Das ist keine Adresse aus dem Heimnetz.", "This is not an address in the home network.")},
+        "error": {**VERBINDUNG, **STATION_FEHLER, "adresse_ungueltig": ("Das ist keine Adresse aus dem Heimnetz.", "This is not an address in the home network.")},
         "abort": {
             **VERBINDUNG,
             "already_configured": ("Das Gerät ist schon hinzugefügt.", "The device is already added."),
@@ -67,14 +100,19 @@ TEXTE = {
             "reconfigure_successful": ("Die Adresse ist gespeichert.", "The address has been saved."),
             "usb_nichts": ("Am USB steckt kein neues GAT. Stecke es an diesen Rechner und versuche es noch einmal.", "No new GAT is plugged in. Plug it into this computer and try again."),
             "usb_nichts_zu_tun": ("Ein GAT am USB findet Home Assistant von selbst, hier ist nichts einzustellen.", "Home Assistant finds a GAT on USB by itself, there is nothing to change."),
+            "station_kein_geraet": ("Füge zuerst ein M5 oder SX hinzu, danach die Ladestation.", "Add an M5 or SX first, then the charging station."),
+            "station_zahnrad": ("Die Ladestation änderst du über das Zahnrad.", "Change the charging station with the gear icon."),
             "jarvis_alt": (
                 "Die Jarvis-Integration benutzt den USB-Anschluss. Aktualisiere sie zuerst auf Version 1.5.0 oder neuer, dann teilen sich beide den Anschluss.",
                 "The Jarvis integration uses the USB port. Update it to version 1.5.0 or newer first, then both can share the port.",
             ),
         },
     },
+    "selector": {"akkuschutz_modus": {"options": MODUS}},
     "options": {
+        "error": STATION_FEHLER,
         "step": {
+            "station": {"title": ("Ladestation", "Charging station"), "data": STATION, "data_description": STATION_HILFE},
             "init": {
                 "title": ("ThinkKira-Gerät", "ThinkKira device"),
                 "menu_options": {
@@ -132,6 +170,7 @@ TEXTE = {
         },
         "notify": {"nachricht_an_alle": {"name": ("Nachricht an alle", "Message to everyone")}},
         "select": {
+            "akkuschutz_modus": {"name": ("Betriebsart", "Mode"), "state": MODUS},
             "profil": {
                 "name": ("Energieprofil", "Power profile"),
                 "state": {
@@ -160,6 +199,15 @@ TEXTE = {
             },
         },
         "sensor": {
+            "ladestation": {
+                "name": ("Zustand", "Status"),
+                "state": {
+                    "laedt": ("Strom an", "Power on"),
+                    "haelt": ("Strom aus, Akkus geschont", "Power off, batteries protected"),
+                    "ohne_schutz": ("Akkuschutz aus", "Protection off"),
+                    "steckdose_fehlt": ("Steckdose nicht erreichbar", "Plug unavailable"),
+                },
+            },
             "akku": {"name": ("Akku", "Battery")},
             "spannung": {"name": ("Akkuspannung", "Battery voltage")},
             "satelliten": {"name": ("Satelliten", "Satellites"), "unit_of_measurement": ("Satelliten", "satellites")},
@@ -179,6 +227,8 @@ TEXTE = {
             "startgrund": {"name": ("Grund des letzten Starts", "Reason for last start")},
         },
         "switch": {
+            "akkuschutz": {"name": ("Akkuschutz für alle", "Battery protection for all")},
+            "akkuschutz_geraet": {"name": ("Akkuschutz {name}", "Battery protection {name}")},
             "live": {"name": ("Live-Standort senden", "Send live location")},
             "gps": {"name": ("GPS", "GPS")},
             "led": {"name": ("LED", "LED")},

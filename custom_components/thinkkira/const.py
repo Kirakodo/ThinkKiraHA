@@ -13,6 +13,16 @@ CONF_DETAILS = "details_minuten"
 CONF_MITLESEN = "nachrichten_mitlesen"
 CONF_OBERFLAECHE = "oberflaeche"
 
+# Ladestation (eigener Eintrag ohne Gerät)
+CONF_STATION = "ladestation"
+CONF_STECKDOSE = "steckdose"
+CONF_GERAETE = "geraete"
+CONF_MODUS = "modus"
+CONF_AKKUSCHUTZ = "akkuschutz"
+CONF_OHNE = "ohne_schutz"
+HALTEN, SCHONEN = "halten", "schonen"
+GRENZEN = {HALTEN: (85, 90), SCHONEN: (40, 80)}  # Strom an bei, Strom aus bei (%)
+
 WLAN, USB = "wlan", "usb"
 DETAILS_VORGABE = 10
 
@@ -38,3 +48,4 @@ PLATFORMS = [
     Platform.SWITCH,
     Platform.UPDATE,
 ]
+STATION_PLATFORMS = [Platform.SELECT, Platform.SENSOR, Platform.SWITCH]

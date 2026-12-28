@@ -41,6 +41,9 @@
       },
       "sos_taste": {
         "default": "mdi:alert-octagon"
+      },
+      "akkuschutz_modus": {
+        "default": "mdi:battery-heart-variant"
       }
     },
     "sensor": {
@@ -79,6 +82,9 @@
       },
       "startgrund": {
         "default": "mdi:restart-alert"
+      },
+      "ladestation": {
+        "default": "mdi:battery-charging-wireless-80"
       }
     },
     "switch": {
@@ -102,6 +108,12 @@
       },
       "led_hinweise": {
         "default": "mdi:led-on"
+      },
+      "akkuschutz": {
+        "default": "mdi:battery-lock"
+      },
+      "akkuschutz_geraet": {
+        "default": "mdi:battery-lock"
       }
     }
   },

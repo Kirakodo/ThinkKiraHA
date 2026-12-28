@@ -22,6 +22,7 @@ from homeassistant.util import dt as dt_util
 
 from .coordinator import ThinkKiraCoordinator, ThinkKiraEntry
 from .entity import ThinkKiraEntity, anlegen
+from .ladestation import StationEntity, ist_station
 
 PARALLEL_UPDATES = 0
 _DIAG = EntityCategory.DIAGNOSTIC
@@ -89,6 +90,9 @@ SENSOREN = (
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ThinkKiraEntry, async_add_entities: AddConfigEntryEntitiesCallback) -> None:
+    if ist_station(entry):
+        async_add_entities([StationZustand(entry.runtime_data, "ladestation")])
+        return
     anlegen(entry.runtime_data, async_add_entities, SENSOREN, lambda b, d: d.get(b.key) is not None, ThinkKiraSensor)
 
 
@@ -110,3 +114,12 @@ class ThinkKiraSensor(ThinkKiraEntity, SensorEntity):
         if not self._start or abs((neu - self._start).total_seconds()) > 120:
             self._start = neu
         return self._start
+
+
+class StationZustand(StationEntity, SensorEntity):
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = ["laedt", "haelt", "ohne_schutz", "steckdose_fehlt"]
+
+    @property
+    def native_value(self) -> str | None:
+        return self.station.zustand

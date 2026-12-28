@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Mapping
 import ipaddress
 import re
 from typing import Any
@@ -10,8 +11,11 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
 from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.selector import (
     BooleanSelector,
+    EntitySelector,
+    EntitySelectorConfig,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
@@ -19,14 +23,36 @@ from homeassistant.helpers.selector import (
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
+    TextSelector,
 )
 from homeassistant.helpers.service_info.usb import UsbServiceInfo
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 import voluptuous as vol
 
 from .bruecke import bruecke
-from .const import CONF_DETAILS, CONF_MITLESEN, CONF_MODELL, CONF_SERIENNR, CONF_WEG, DETAILS_VORGABE, DOMAIN, GAT, KURZ, USB, WLAN
+from .const import (
+    CONF_AKKUSCHUTZ,
+    CONF_DETAILS,
+    CONF_GERAETE,
+    CONF_MITLESEN,
+    CONF_MODELL,
+    CONF_MODUS,
+    CONF_OHNE,
+    CONF_SERIENNR,
+    CONF_STATION,
+    CONF_STECKDOSE,
+    CONF_WEG,
+    DETAILS_VORGABE,
+    DOMAIN,
+    GAT,
+    GRENZEN,
+    HALTEN,
+    KURZ,
+    USB,
+    WLAN,
+)
 from .geraet import ThinkKiraGeraet, bericht_holen
+from .ladestation import ist_station
 from .leitung import LeitungFehler, jarvis_alle, jarvis_bruecke
 from .suche import usb_suchen, wlan_suchen
 
@@ -45,6 +71,45 @@ def jarvis_zu_alt(hass: HomeAssistant) -> bool:
     return bool(jarvis_alle(hass)) and not bruecke(hass).aktiv and jarvis_bruecke(hass) is None
 
 
+def station_geraete(hass: HomeAssistant) -> dict[str, str]:
+    """Geräte, deren Akkustand am Strom stimmt: M5 und SX. Das GAT zeigt am Strom keine brauchbare Akkuspannung."""
+    return {
+        e.unique_id: e.title
+        for e in hass.config_entries.async_entries(DOMAIN)
+        if e.unique_id and not ist_station(e) and e.data[CONF_MODELL] != GAT
+    }
+
+
+def station_felder(hass: HomeAssistant, o: Mapping[str, Any]) -> dict[Any, Any]:
+    geraete = station_geraete(hass)
+    eigene = [e.entity_id for e in er.async_get(hass).entities.values() if e.platform == DOMAIN]
+    opts = [SelectOptionDict(value=c, label=n) for c, n in geraete.items()]
+    return {
+        vol.Required(CONF_STECKDOSE, default=o.get(CONF_STECKDOSE, vol.UNDEFINED)): EntitySelector(
+            EntitySelectorConfig(domain="switch", exclude_entities=eigene)
+        ),
+        vol.Required(CONF_GERAETE, default=[c for c in o.get(CONF_GERAETE, geraete) if c in geraete]): SelectSelector(
+            SelectSelectorConfig(options=opts, multiple=True, mode=SelectSelectorMode.LIST)
+        ),
+        vol.Required(CONF_MODUS, default=o.get(CONF_MODUS, HALTEN)): SelectSelector(
+            SelectSelectorConfig(options=list(GRENZEN), translation_key="akkuschutz_modus", mode=SelectSelectorMode.LIST)
+        ),
+    }
+
+
+def station_pruefen(hass: HomeAssistant, neu: dict[str, Any], eigener: str = "") -> dict[str, str]:
+    """Eine Steckdose und ein Gerät gehören höchstens zu einer Ladestation."""
+    if not neu[CONF_GERAETE]:
+        return {CONF_GERAETE: "station_leer"}
+    for e in hass.config_entries.async_entries(DOMAIN):
+        if ist_station(e) and e.entry_id != eigener:
+            if e.options[CONF_STECKDOSE] == neu[CONF_STECKDOSE]:
+                return {CONF_STECKDOSE: "steckdose_vergeben"}
+            if set(e.options[CONF_GERAETE]) & set(neu[CONF_GERAETE]):
+                return {CONF_GERAETE: "geraet_vergeben"}
+    return {}
+
+
 class ThinkKiraConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
@@ -57,7 +122,7 @@ class ThinkKiraConfigFlow(ConfigFlow, domain=DOMAIN):
 
     # ----- Von Hand
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        return self.async_show_menu(step_id="user", menu_options=["suchen", "usb_anschluss", "adresse"])
+        return self.async_show_menu(step_id="user", menu_options=["suchen", "usb_anschluss", "adresse", "ladestation"])
 
     async def async_step_suchen(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if not self._suche:
@@ -115,6 +180,19 @@ class ThinkKiraConfigFlow(ConfigFlow, domain=DOMAIN):
             vol.Required(CONF_PORT, default=opts[0]["value"]): SelectSelector(SelectSelectorConfig(options=opts, mode=SelectSelectorMode.LIST))
         })
         return self.async_show_form(step_id="usb_anschluss", data_schema=schema, errors=errors)
+
+    async def async_step_ladestation(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Eine schaltbare Steckdose und die Geräte, die daran laden."""
+        if not station_geraete(self.hass):
+            return self.async_abort(reason="station_kein_geraet")
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            if not (errors := station_pruefen(self.hass, user_input)):
+                titel = user_input.pop(CONF_NAME).strip() or "Ladestation"
+                return self.async_create_entry(title=titel, data={CONF_STATION: True}, options={**user_input, CONF_AKKUSCHUTZ: True, CONF_OHNE: []})
+        name = "Ladestation" if self.hass.config.language.startswith("de") else "Charging station"
+        felder = {vol.Required(CONF_NAME, default=name): TextSelector(), **station_felder(self.hass, user_input or {})}
+        return self.async_show_form(step_id="ladestation", data_schema=vol.Schema(felder), errors=errors)
 
     # ----- Von Home Assistant gefunden
     async def async_step_zeroconf(self, discovery_info: ZeroconfServiceInfo) -> ConfigFlowResult:
@@ -204,6 +282,8 @@ class ThinkKiraConfigFlow(ConfigFlow, domain=DOMAIN):
     # ----- Adresse ändern
     async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         entry = self._get_reconfigure_entry()
+        if ist_station(entry):
+            return self.async_abort(reason="station_zahnrad")
         if entry.data[CONF_WEG] == USB:
             return self.async_abort(reason="usb_nichts_zu_tun")
         errors: dict[str, str] = {}
@@ -230,9 +310,20 @@ class ThinkKiraConfigFlow(ConfigFlow, domain=DOMAIN):
 
 class ThinkKiraOptionen(OptionsFlow):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if ist_station(self.config_entry):
+            return await self.async_step_station()
         if self.config_entry.data[CONF_WEG] == USB and bruecke(self.hass).aktiv:
             return self.async_show_menu(step_id="init", menu_options=["koppeln", "werte"])
         return await self.async_step_werte()
+
+    async def async_step_station(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        o = self.config_entry.options
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            if not (errors := station_pruefen(self.hass, user_input, self.config_entry.entry_id)):
+                ohne = [c for c in o.get(CONF_OHNE, []) if c in user_input[CONF_GERAETE]]
+                return self.async_create_entry(data={**o, **user_input, CONF_OHNE: ohne})
+        return self.async_show_form(step_id="station", data_schema=vol.Schema(station_felder(self.hass, user_input or o)), errors=errors)
 
     async def async_step_koppeln(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Code für das ThinkKira-Programm oder die App zeigen, gekoppelte Programme entfernen."""

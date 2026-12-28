@@ -42,6 +42,7 @@ from homeassistant.helpers.storage import Store
 
 from .const import CONF_MODELL, CONF_SERIENNR, CONF_WEG, DOMAIN, GAT, KURZ, USB
 from .geraet import ThinkKiraGeraet, meldung, text
+from .ladestation import ist_station
 from .leitung import BRUECKE as SCHLUESSEL, Leitung, LeitungFehler, Mithoerer, jarvis_alle
 from .proto import Nachricht
 from .suche import eigene_adressen, usb_suchen
@@ -252,7 +253,7 @@ class Bruecke:
 
     # ----- Geräte
     def _eintraege(self) -> list[ConfigEntry[Any]]:
-        return [e for e in self.hass.config_entries.async_entries(DOMAIN) if e.unique_id and not e.disabled_by]
+        return [e for e in self.hass.config_entries.async_entries(DOMAIN) if e.unique_id and not e.disabled_by and not ist_station(e)]
 
     def _koordinatoren(self) -> dict[str, Any]:
         return {e.unique_id: e.runtime_data for e in self._eintraege() if e.unique_id and e.state is ConfigEntryState.LOADED}
